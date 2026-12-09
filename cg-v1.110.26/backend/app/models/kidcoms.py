@@ -462,6 +462,10 @@ class CircleUser(Base, UUIDMixin, TimestampMixin):
     # When the contact confirmed they are 18 or older (required to accept).
     age_attested_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
+    # Session boundary: a session token issued before this (naive UTC) is
+    # refused. Set by a password reset. See security.token_issued_before_revocation.
+    sessions_revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
     # Relationships
     circle_contact = relationship("CircleContact", back_populates="user_account")
 

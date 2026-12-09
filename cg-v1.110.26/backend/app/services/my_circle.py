@@ -247,6 +247,14 @@ async def get_next_available_room(
 # Circle User Management
 # ============================================================
 
+class CircleEmailInUse(ValueError):
+    """The email already belongs to another active Circle contact's account."""
+
+
+def normalize_email(email: Optional[str]) -> str:
+    return (email or "").strip().lower()
+
+
 async def create_circle_user_invite(
     db: AsyncSession,
     circle_contact_id: str,
@@ -254,6 +262,11 @@ async def create_circle_user_invite(
 ) -> CircleUser:
     """
     Create an invitation for a circle contact to create an account.
+
+    Circle accounts are one per email address. If the email belongs to the
+    account of a contact who was removed (or blocked), that account moves to
+    this contact and must accept the new invite (a fresh password, no old
+    session). If it belongs to an active contact, CircleEmailInUse.
     """
     # Get the contact
     contact_result = await db.execute(
@@ -265,6 +278,7 @@ async def create_circle_user_invite(
 
     if not contact.contact_email:
         raise ValueError("Circle contact does not have an email address")
+    email = normalize_email(contact.contact_email)
 
     # Check if user already exists
     existing_result = await db.execute(
@@ -282,11 +296,44 @@ async def create_circle_user_invite(
         await db.flush()
         return existing
 
+    # The same person may have had an account for an earlier contact row.
+    holder = (
+        await db.execute(
+            select(CircleUser)
+            .options(selectinload(CircleUser.circle_contact))
+            .where(func.lower(CircleUser.email) == email)
+        )
+    ).scalars().first()
+    if holder is not None:
+        old_contact = holder.circle_contact
+        if old_contact is not None and old_contact.is_active:
+            raise CircleEmailInUse(
+                "This email address already has a Circle account. "
+                "Use a different email address for this contact."
+            )
+        from app.core.security import revocation_boundary
+
+        holder.circle_contact_id = circle_contact_id
+        holder.email = email
+        holder.password_hash = None
+        holder.invite_token = generate_invite_token()
+        holder.invite_expires_at = datetime.utcnow() + timedelta(days=7)
+        holder.invite_accepted_at = None
+        holder.email_verified = False
+        holder.password_reset_token = None
+        holder.password_reset_expires_at = None
+        holder.age_attested_at = None
+        holder.is_active = True
+        holder.sessions_revoked_at = revocation_boundary()
+        contact.invite_sent_at = datetime.utcnow()
+        await db.flush()
+        return holder
+
     # Create new circle user with invite
     circle_user = CircleUser(
         id=str(uuid4()),
         circle_contact_id=circle_contact_id,
-        email=contact.contact_email,
+        email=email,
         invite_token=generate_invite_token(),
         invite_expires_at=datetime.utcnow() + timedelta(days=7),
         is_active=True,
@@ -329,6 +376,10 @@ async def accept_circle_invite(
     if user.is_invite_expired:
         raise ValueError("Invitation has expired")
 
+    # A parent removed (or the child blocked) this contact: the link is dead.
+    if user.circle_contact is None or not user.circle_contact.is_active:
+        raise ValueError("This invitation was withdrawn")
+
     # Set password and mark as accepted
     user.password_hash = hash_password(password)
     user.invite_accepted_at = datetime.utcnow()
@@ -365,9 +416,10 @@ async def get_circle_user_by_email(
     result = await db.execute(
         select(CircleUser)
         .options(selectinload(CircleUser.circle_contact))
-        .where(CircleUser.email == email)
+        .where(func.lower(CircleUser.email) == normalize_email(email))
+        .order_by(CircleUser.invite_accepted_at.desc().nullslast())
     )
-    return result.scalar_one_or_none()
+    return result.scalars().first()
 
 
 async def authenticate_circle_user(
@@ -387,6 +439,10 @@ async def authenticate_circle_user(
         return None
 
     if not user.is_active:
+        return None
+
+    # Removed by a parent or blocked by the child: no new session.
+    if user.circle_contact is None or not user.circle_contact.is_active:
         return None
 
     # Update last login
@@ -465,6 +521,10 @@ async def reset_password(
     user.password_hash = hash_password(new_password)
     user.password_reset_token = None
     user.password_reset_expires_at = None
+    # Whoever knew the old password loses their session too.
+    from app.core.security import revocation_boundary
+
+    user.sessions_revoked_at = revocation_boundary()
 
     await db.flush()
     return user
@@ -770,6 +830,68 @@ async def get_permissions_for_contact(
     return list(result.scalars().all())
 
 
+async def visible_permissions_for_contact(
+    db: AsyncSession,
+    contact: CircleContact,
+) -> List[CirclePermission]:
+    """The permissions a Circle contact may see and use right now.
+
+    None until the contact is active and has the parent approvals the family's
+    approval mode requires; only children the contact is scoped to
+    (``contact.child_id``) and only children with verified parental consent
+    (COPPA: no child's name or age goes to a third party without it).
+    """
+    from app.models.kidcoms import KidComsSettings
+    from app.services.parental_consent import has_active_consent
+
+    if contact is None or not contact.is_active:
+        return []
+    mode = (
+        await db.execute(
+            select(KidComsSettings.circle_approval_mode).where(
+                KidComsSettings.family_file_id == contact.family_file_id
+            )
+        )
+    ).scalar_one_or_none() or "both_parents"
+    if not contact.can_communicate(mode):
+        return []
+    visible = []
+    for permission in await get_permissions_for_contact(db, str(contact.id)):
+        if str(permission.family_file_id) != str(contact.family_file_id):
+            continue
+        if contact.child_id and str(permission.child_id) != str(contact.child_id):
+            continue
+        if not await has_active_consent(db, permission.child_id):
+            continue
+        visible.append(permission)
+    return visible
+
+
+async def family_timezone_name(db: AsyncSession, family_file_id: Optional[str]) -> str:
+    """The family's IANA timezone (allowed hours are entered on this clock)."""
+    from app.services.schedule_engine.sync import resolve_family_timezone
+    from app.utils.timezone import DEFAULT_TIMEZONE
+
+    if not family_file_id:
+        return DEFAULT_TIMEZONE
+    family = (
+        await db.execute(select(FamilyFile).where(FamilyFile.id == family_file_id))
+    ).scalar_one_or_none()
+    if family is None:
+        return DEFAULT_TIMEZONE
+    return await resolve_family_timezone(db, family) or DEFAULT_TIMEZONE
+
+
+async def permission_open_now(
+    db: AsyncSession,
+    permission: CirclePermission,
+    now: Optional[datetime] = None,
+) -> bool:
+    """Is this permission's allowed days/hours window open now, on the family's clock?"""
+    tz_name = await family_timezone_name(db, permission.family_file_id)
+    return permission.is_within_allowed_time(now, tz_name=tz_name)
+
+
 async def get_permissions_for_child(
     db: AsyncSession,
     child_id: str,
@@ -952,11 +1074,29 @@ async def get_child_contacts(
                 "can_theater": True,
             })
 
-    # Get circle contacts with permissions for this child
+    # Get circle contacts with permissions for this child: only contacts that
+    # are active, approved as the family's approval mode requires, and not
+    # scoped to a sibling. (A removed or half-approved contact used to show
+    # here, only for every call/message to be refused.)
+    from app.models.kidcoms import KidComsSettings
+
+    approval_mode = (
+        await db.execute(
+            select(KidComsSettings.circle_approval_mode).where(
+                KidComsSettings.family_file_id == family_file_id
+            )
+        )
+    ).scalar_one_or_none() or "both_parents"
     permissions = await get_permissions_for_child(db, child_id)
 
     for perm in permissions:
-        if perm.circle_contact:
+        contact = perm.circle_contact
+        if (
+            contact
+            and str(contact.family_file_id) == str(family_file_id)
+            and contact.can_communicate(approval_mode)
+            and (not contact.child_id or str(contact.child_id) == str(child_id))
+        ):
             contacts.append({
                 "contact_id": perm.circle_contact_id,
                 "contact_type": "circle",

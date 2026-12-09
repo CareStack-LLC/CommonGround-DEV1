@@ -251,10 +251,32 @@ def _room_to_response(room: KidComsRoom, contact: Optional[CircleContact] = None
     )
 
 
+async def _visible_permissions(db: AsyncSession, circle_user: CircleUser) -> List[CirclePermission]:
+    """What the signed-in Circle contact may see: nothing before both parents
+    approve (family approval mode), only their own children, only children
+    with parental consent. See my_circle_service.visible_permissions_for_contact."""
+    contact = (
+        await db.execute(
+            select(CircleContact).where(CircleContact.id == circle_user.circle_contact_id)
+        )
+    ).scalar_one_or_none()
+    return await my_circle_service.visible_permissions_for_contact(db, contact)
+
+
+async def _visible_permission_for_child(
+    db: AsyncSession, circle_user: CircleUser, child_id: str
+) -> Optional[CirclePermission]:
+    for permission in await _visible_permissions(db, circle_user):
+        if str(permission.child_id) == str(child_id):
+            return permission
+    return None
+
+
 def _permission_to_response(
     permission: CirclePermission,
     contact: Optional[CircleContact] = None,
-    child: Optional[Child] = None
+    child: Optional[Child] = None,
+    tz_name: Optional[str] = None,
 ) -> CirclePermissionResponse:
     """Convert CirclePermission model to response schema."""
     return CirclePermissionResponse(
@@ -269,7 +291,7 @@ def _permission_to_response(
         allowed_days=permission.allowed_days,
         allowed_start_time=permission.allowed_start_time,
         allowed_end_time=permission.allowed_end_time,
-        is_within_allowed_time=permission.is_within_allowed_time() if hasattr(permission, 'is_within_allowed_time') else True,
+        is_within_allowed_time=permission.is_within_allowed_time(tz_name=tz_name),
         max_call_duration_minutes=permission.max_call_duration_minutes,
         require_parent_present=permission.require_parent_present,
         set_by_parent_id=permission.set_by_parent_id,
@@ -485,6 +507,47 @@ async def update_room(
 # Circle User Authentication Endpoints
 # ============================================================
 
+async def _ask_other_parent_to_approve(
+    db: AsyncSession,
+    family_file: FamilyFile,
+    inviter: User,
+    contact: CircleContact,
+    child_names: List[str],
+) -> None:
+    """Tell the other parent a new Circle contact is waiting for their approval.
+
+    Best-effort: a notification failure never undoes the invite.
+    """
+    other_id = (
+        family_file.parent_b_id
+        if str(family_file.parent_a_id) == str(inviter.id)
+        else family_file.parent_a_id
+    )
+    if not other_id:
+        return
+    inviter_name = (inviter.first_name or "").strip() or "Your co-parent"
+    who = ", ".join(child_names) if child_names else "your children"
+    try:
+        from app.services.notification_service import notification_service
+
+        await notification_service.create(
+            db=db,
+            user_id=str(other_id),
+            notification_type="circle_invite",
+            title=f"Approve {contact.contact_name} for the Circle?",
+            body=(
+                f"{inviter_name} invited {contact.contact_name} to talk with {who}. "
+                "They can't message or call until you approve."
+            ),
+            action_url=f"/family-files/{family_file.id}/my-circle?tab=contacts",
+            family_file_id=str(family_file.id),
+            metadata={"circle_contact_id": str(contact.id), "cta_text": "Review"},
+        )
+    except Exception as e:  # pragma: no cover - best effort
+        logger.error(f"Failed to ask the other parent to approve a circle contact: {e}")
+        capture_error(e)
+
+
 @router.post(
     "/circle-users/invite",
     response_model=CircleUserInviteResponse,
@@ -518,10 +581,18 @@ async def invite_circle_user(
     # Verify parent has access to this family
     await get_family_file_with_access(db, contact.family_file_id, current_user.id)
 
-    # Create default permissions for all children in the family (if not already created)
-    children_result = await db.execute(
-        select(Child).where(Child.family_file_id == contact.family_file_id)
-    )
+    if not contact.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This contact was removed. Add them again to send a new invite.",
+        )
+
+    # Default permissions for the contact's children: the one child they were
+    # added for, else every child in the family (if not already created).
+    children_query = select(Child).where(Child.family_file_id == contact.family_file_id)
+    if contact.child_id:
+        children_query = children_query.where(Child.id == contact.child_id)
+    children_result = await db.execute(children_query)
     children = children_result.scalars().all()
 
     for child in children:
@@ -572,11 +643,14 @@ async def invite_circle_user(
         )
 
     try:
-        circle_user = await my_circle_service.create_circle_user_invite(
-            db,
-            circle_contact_id=invite_data.circle_contact_id,
-            base_url=base_url,
-        )
+        try:
+            circle_user = await my_circle_service.create_circle_user_invite(
+                db,
+                circle_contact_id=invite_data.circle_contact_id,
+                base_url=base_url,
+            )
+        except my_circle_service.CircleEmailInUse as e:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
         await db.commit()
 
         # Build invite URL
@@ -680,11 +754,33 @@ async def create_and_invite_circle_user(
     - Returns invite token for sharing
     """
     # Verify parent has access to this family
-    await get_family_file_with_access(db, invite_data.family_file_id, current_user.id)
+    family_file = await get_family_file_with_access(
+        db, invite_data.family_file_id, current_user.id
+    )
 
     # Gate: My Circle is a Complete-plan feature and is capped per plan.
     from app.services.feature_gate import feature_gate
     await feature_gate.enforce_circle_contact_limit(db, current_user, invite_data.family_file_id)
+
+    # Which children: the ones asked for (all must be in this family), else all.
+    children_result = await db.execute(
+        select(Child).where(Child.family_file_id == invite_data.family_file_id)
+    )
+    family_children = list(children_result.scalars().all())
+    if invite_data.child_ids:
+        wanted = {str(c) for c in invite_data.child_ids}
+        children = [c for c in family_children if str(c.id) in wanted]
+        if len(children) != len(wanted):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Child not found in this family file",
+            )
+    else:
+        children = family_children
+
+    # Rooms are created the first time the family's Circle is opened; make
+    # sure they exist before looking for a free one.
+    await my_circle_service.get_family_rooms(db, invite_data.family_file_id)
 
     # Determine room number
     room_number = invite_data.room_number
@@ -710,13 +806,20 @@ async def create_and_invite_circle_user(
         # Create the circle contact
         contact = CircleContact(
             family_file_id=invite_data.family_file_id,
+            child_id=children[0].id if invite_data.child_ids and len(children) == 1 else None,
             contact_name=invite_data.contact_name,
-            contact_email=invite_data.email,
+            contact_email=my_circle_service.normalize_email(invite_data.email),
             relationship_type=invite_data.relationship_type,
             room_number=room_number,
             added_by=current_user.id,
             is_active=True,
         )
+        # The inviting parent approves by inviting (as POST /circle/ does);
+        # the other parent still has to approve (family approval mode).
+        if str(family_file.parent_a_id) == str(current_user.id):
+            contact.approved_by_parent_a_at = datetime.utcnow()
+        else:
+            contact.approved_by_parent_b_at = datetime.utcnow()
         db.add(contact)
         await db.flush()  # Get the ID
 
@@ -727,16 +830,17 @@ async def create_and_invite_circle_user(
             .where(KidComsRoom.room_number == room_number)
         )
         room = room_result.scalar_one_or_none()
+        if room and room.assigned_to_id and room.assigned_to_id != contact.id:
+            # Never take a room from another contact.
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Room {room_number} is already in use. Choose another room.",
+            )
         if room:
             room.assigned_to_id = contact.id
             room.room_name = invite_data.contact_name
 
-        # Create default permissions for all children in the family
-        children_result = await db.execute(
-            select(Child).where(Child.family_file_id == invite_data.family_file_id)
-        )
-        children = children_result.scalars().all()
-
+        # Default permissions for the chosen children only
         for child in children:
             permission = CirclePermission(
                 circle_contact_id=contact.id,
@@ -752,13 +856,21 @@ async def create_and_invite_circle_user(
 
         # Create the invite
         base_url = settings.FRONTEND_URL if hasattr(settings, 'FRONTEND_URL') else "http://localhost:3000"
-        circle_user = await my_circle_service.create_circle_user_invite(
-            db,
-            circle_contact_id=contact.id,
-            base_url=base_url,
-        )
+        try:
+            circle_user = await my_circle_service.create_circle_user_invite(
+                db,
+                circle_contact_id=contact.id,
+                base_url=base_url,
+            )
+        except my_circle_service.CircleEmailInUse as e:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
         await db.commit()
+
+        await _ask_other_parent_to_approve(
+            db, family_file, current_user, contact,
+            [c.first_name for c in children if c.first_name],
+        )
 
         # Build invite URL
         invite_url = f"{base_url}/my-circle/accept-invite?token={circle_user.invite_token}"
@@ -769,7 +881,7 @@ async def create_and_invite_circle_user(
         # Send invitation email
         inviter_name = f"{current_user.first_name} {current_user.last_name}".strip() or "A parent"
         await email_service.send_circle_invitation(
-            to_email=invite_data.email,
+            to_email=circle_user.email,
             to_name=invite_data.contact_name,
             inviter_name=inviter_name,
             child_name=child_name,
@@ -870,6 +982,12 @@ async def resend_circle_invite(
 
     from app.services.feature_gate import feature_gate
     await feature_gate.ensure_family_feature(db, current_user, contact.family_file_id, "circle")
+
+    if not contact.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This contact was removed. Add them again to send a new invite.",
+        )
 
     # Get the circle user
     circle_user_result = await db.execute(
@@ -1036,7 +1154,7 @@ async def accept_circle_invite(
                                     user_id=parent_id,
                                     title="Circle Invite Accepted",
                                     body=f"Your circle invitation was accepted by {contact_name}",
-                                    url="/my-circle/contact",
+                                    url=f"/family-files/{family_file_id}/my-circle?tab=contacts",
                                     tag=f"circle-invite-accepted-{circle_user.circle_contact_id}",
                                     data={
                                         "type": "circle_invite_accepted",
@@ -1100,11 +1218,13 @@ async def accept_circle_invite(
             child_ids=child_ids,
         )
     except ValueError as e:
-        logger.error(f"Circle user login failed: {e}")
-        capture_error(e)
+        # The service's reasons are written for the person holding the link
+        # (expired / already used / withdrawn); show them rather than a
+        # generic error.
+        logger.info(f"Circle invite not accepted: {e}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="An error occurred while processing your request."
+            detail=f"{e}. Ask the parent who invited you to send a new invite.",
         )
 
 
@@ -1269,11 +1389,10 @@ async def reset_password(
             success=True,
         )
     except ValueError as e:
-        logger.error(f"Failed to reset circle user password: {e}")
-        capture_error(e)
+        logger.info(f"Circle password reset refused: {e}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="An error occurred while processing your request."
+            detail=f"{e}. Request a new reset link.",
         )
 
 
@@ -1343,6 +1462,11 @@ async def get_circle_invite_info(
 
     # Get contact info
     contact = circle_user.circle_contact
+    if contact is None or not contact.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="This invitation was withdrawn"
+        )
 
     return {
         "email": circle_user.email,
@@ -1381,12 +1505,11 @@ async def get_my_circle_permissions(
             detail="Circle contact not found"
         )
 
-    # Get permissions for this contact
-    permissions = await my_circle_service.get_permissions_for_contact(
-        db, str(current_circle_user.circle_contact_id)
-    )
+    # Only what the parents have approved (see _visible_permissions).
+    permissions = await _visible_permissions(db, current_circle_user)
+    tz_name = await my_circle_service.family_timezone_name(db, contact.family_file_id)
 
-    items = [_permission_to_response(p, p.circle_contact, p.child) for p in permissions]
+    items = [_permission_to_response(p, contact, p.child, tz_name=tz_name) for p in permissions]
 
     return CirclePermissionListResponse(
         items=items,
@@ -1420,10 +1543,8 @@ async def get_my_circle_profile(
             detail="Circle contact not found"
         )
 
-    # Get permissions and children
-    permissions = await my_circle_service.get_permissions_for_contact(
-        db, str(current_circle_user.circle_contact_id)
-    )
+    # Get permissions and children (only what the parents have approved)
+    permissions = await _visible_permissions(db, current_circle_user)
 
     children_list = []
     permissions_list = []
@@ -1480,10 +1601,8 @@ async def get_my_connected_children(
     Get all children this circle user is permitted to communicate with.
     Returns children with their online status and permissions.
     """
-    # Get permissions for this contact
-    permissions = await my_circle_service.get_permissions_for_contact(
-        db, str(current_circle_user.circle_contact_id)
-    )
+    # Only what the parents have approved (see _visible_permissions).
+    permissions = await _visible_permissions(db, current_circle_user)
 
     children = []
     for permission in permissions:
@@ -1526,16 +1645,8 @@ async def get_child_for_circle_user(
     """
     Get a specific child's profile that this circle user can communicate with.
     """
-    # Check permission
-    permission_result = await db.execute(
-        select(CirclePermission).where(
-            and_(
-                CirclePermission.circle_contact_id == current_circle_user.circle_contact_id,
-                CirclePermission.child_id == child_id
-            )
-        )
-    )
-    permission = permission_result.scalar_one_or_none()
+    # Check permission (approved contact, their child, consent given)
+    permission = await _visible_permission_for_child(db, current_circle_user, child_id)
 
     if not permission:
         raise HTTPException(
@@ -1587,16 +1698,8 @@ async def check_child_availability_for_circle(
     Check if a child is available for a call from this circle user.
     Checks permissions, time restrictions, and online status.
     """
-    # Get permission
-    permission_result = await db.execute(
-        select(CirclePermission).where(
-            and_(
-                CirclePermission.circle_contact_id == current_circle_user.circle_contact_id,
-                CirclePermission.child_id == child_id
-            )
-        )
-    )
-    permission = permission_result.scalar_one_or_none()
+    # Get permission (approved contact, their child, consent given)
+    permission = await _visible_permission_for_child(db, current_circle_user, child_id)
 
     if not permission:
         return {
@@ -1610,8 +1713,8 @@ async def check_child_availability_for_circle(
             "reason": "Calling is not enabled for this child"
         }
 
-    # Check time restrictions
-    if hasattr(permission, 'is_within_allowed_time') and not permission.is_within_allowed_time():
+    # Check time restrictions (on the family's clock)
+    if not await my_circle_service.permission_open_now(db, permission):
         return {
             "available": False,
             "reason": "Calls are only allowed during specific times"
@@ -2303,6 +2406,11 @@ async def create_permission(
             detail="Child not found in this family file"
         )
 
+    # A contact added for one child, now given another: the parent widened
+    # the contact's scope, so it is no longer pinned to the first child.
+    if contact.child_id and str(contact.child_id) != str(child.id):
+        contact.child_id = None
+
     permission = await my_circle_service.create_or_update_permission(
         db,
         circle_contact_id=permission_data.circle_contact_id,
@@ -2321,7 +2429,10 @@ async def create_permission(
     )
     await db.commit()
 
-    return _permission_to_response(permission, contact, child)
+    return _permission_to_response(
+        permission, contact, child,
+        tz_name=await my_circle_service.family_timezone_name(db, contact.family_file_id),
+    )
 
 
 @router.put(
@@ -2363,8 +2474,11 @@ async def update_permission(
 
     # Update fields
     update_fields = update_data.model_dump(exclude_unset=True)
+    # An explicit null clears the allowed days/hours ("any time"); for the
+    # on/off switches and limits a null means "leave as is".
+    clearable = {"allowed_days", "allowed_start_time", "allowed_end_time"}
     for field, value in update_fields.items():
-        if value is not None:
+        if value is not None or field in clearable:
             setattr(permission, field, value)
 
     permission.set_by_parent_id = current_user.id
@@ -2426,7 +2540,10 @@ async def update_permission(
     await db.commit()
     await db.refresh(permission)
 
-    return _permission_to_response(permission, permission.circle_contact, permission.child)
+    return _permission_to_response(
+        permission, permission.circle_contact, permission.child,
+        tz_name=await my_circle_service.family_timezone_name(db, permission.family_file_id),
+    )
 
 
 @router.get(
@@ -2451,7 +2568,10 @@ async def get_permission(
 
     await get_family_file_with_access(db, permission.family_file_id, current_user.id)
 
-    return _permission_to_response(permission, permission.circle_contact, permission.child)
+    return _permission_to_response(
+        permission, permission.circle_contact, permission.child,
+        tz_name=await my_circle_service.family_timezone_name(db, permission.family_file_id),
+    )
 
 
 @router.get(
@@ -2477,7 +2597,10 @@ async def list_permissions(
     else:
         permissions = await my_circle_service.get_permissions_for_family(db, family_file_id)
 
-    items = [_permission_to_response(p, p.circle_contact, p.child) for p in permissions]
+    # A child/contact id from another family must not leak that family's rows.
+    permissions = [p for p in permissions if str(p.family_file_id) == str(family_file_id)]
+    tz_name = await my_circle_service.family_timezone_name(db, family_file_id)
+    items = [_permission_to_response(p, p.circle_contact, p.child, tz_name=tz_name) for p in permissions]
 
     return CirclePermissionListResponse(
         items=items,
@@ -2623,17 +2746,16 @@ async def circle_contact_schedule(
 ):
     circle_contact_id = current_circle_user.circle_contact_id
     if not circle_contact_id:
-        return {"children": []}
+        return {"children": [], "timezone": None}
 
-    # Pull all permission rows for this contact — one per (child, family_file)
-    perm_result = await db.execute(
-        select(CirclePermission).where(
-            CirclePermission.circle_contact_id == circle_contact_id
-        )
+    # Only children the parents have approved this contact for.
+    perms = await _visible_permissions(db, current_circle_user)
+    # Allowed hours are on the family's clock; say which one.
+    tz_name = await my_circle_service.family_timezone_name(
+        db, perms[0].family_file_id if perms else current_circle_user.family_file_id
     )
-    perms = list(perm_result.scalars().all())
     if not perms:
-        return {"children": []}
+        return {"children": [], "timezone": tz_name}
 
     child_ids = list({str(p.child_id) for p in perms if p.child_id})
     children_by_id: dict[str, Child] = {}
@@ -2646,11 +2768,12 @@ async def circle_contact_schedule(
     day_labels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
     def format_time(t):
+        # Stored as "HH:MM" (24h); shown as "9:00 AM".
         if not t:
             return None
         try:
-            return t.strftime("%I:%M %p").lstrip("0")
-        except Exception:
+            return datetime.strptime(str(t), "%H:%M").strftime("%I:%M %p").lstrip("0")
+        except ValueError:
             return str(t)
 
     entries = []
@@ -2679,4 +2802,4 @@ async def circle_contact_schedule(
             }
         )
 
-    return {"children": entries}
+    return {"children": entries, "timezone": tz_name}
