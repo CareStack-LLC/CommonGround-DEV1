@@ -18,7 +18,7 @@ One safety pipeline for every message and call line in CommonGround:
 
 ## How the layers combine (`engine.py`)
 
-- **Pattern blocks:** a pattern block stands unless Sonnet confidently disagrees. Even then the message is held for rewording, never delivered as written.
+- **Pattern blocks:** a pattern block stands unless Sonnet confidently disagrees. Even then the message is held for rewording, never delivered as written. For co-parent messages the 202 says `can_send_anyway: false`, and a resend of the same text ("send anyway", or skipping the 202) is refused with `aria_held_for_rewording`.
 - **Pattern false alarms:** Claude clears mild pattern hits, such as "shoot me a text".
 - **Children:** a child is never blocked for distress. The message is delivered and the parents are alerted.
 - **Parent self-harm:** if a parent hints at self-harm, they are offered support, including the 988 line.
@@ -33,7 +33,7 @@ One safety pipeline for every message and call line in CommonGround:
 
 | Direction | Behaviour |
 |---|---|
-| parent ↔ parent | patterns decide; the message is marked unreviewed |
+| parent ↔ parent | patterns decide. A clean message is delivered and logged as unreviewed (`aria_events`, `text_unreviewed`); a flagged one gets the rewrite screen with `analysis_degraded: true`; a pattern block is blocked |
 | adult → child | **held, not delivered** (HTTP 503 `message_held_for_check`, `Retry-After: 60`), unless patterns block it |
 | child → anyone | delivered; distress patterns still alert parents |
 | calls | the monitor's existing rules: Circle calls pause (fail closed), parent calls log the gap |

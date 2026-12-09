@@ -1174,7 +1174,8 @@ export const messagesAPI = {
     const formData = new FormData();
     formData.append('file', file);
 
-    const token = localStorage.getItem('access_token');
+    // The access token lives in memory (not localStorage) since the auth hardening.
+    const token = getAccessToken();
     const response = await fetch(
       `${API_URL}/messages/${messageId}/attachments`,
       {
