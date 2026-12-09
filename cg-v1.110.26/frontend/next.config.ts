@@ -15,6 +15,13 @@ const extraConnectSrc =
     ? ` ${configuredApiOrigin} ${configuredApiOrigin.replace(/^http/, 'ws')}`
     : '';
 
+// KidSpace movies stream from the API (/kidspace/playback/media), so a local or
+// test API on another port must be a media source too, not only connect-src.
+const extraMediaSrc =
+  configuredApiOrigin && configuredApiOrigin !== 'https://api.find-commonground.com'
+    ? ` ${configuredApiOrigin}`
+    : '';
+
 const securityHeaders = [
   {
     key: 'Content-Security-Policy',
@@ -28,7 +35,7 @@ const securityHeaders = [
       "frame-src 'self' https://*.daily.co https://www.youtube.com https://www.youtube-nocookie.com https://js.stripe.com https://*.stripe.com",  // Allow Daily.co video iframe + YouTube + Stripe 3D Secure
       // Daily.co + Mux playback (native HLS on Safari) + the API's own
       // /kidspace/playback/media stream for non-Mux titles (same API hosts as connect-src).
-      "media-src 'self' http://localhost:8000 https://api.find-commonground.com https://*.onrender.com https://*.daily.co https://stream.mux.com https://*.mux.com blob:",
+      "media-src 'self'" + extraMediaSrc + " http://localhost:8000 https://api.find-commonground.com https://*.onrender.com https://*.daily.co https://stream.mux.com https://*.mux.com blob:",
       "worker-src 'self' blob:",  // PDF.js worker
       "frame-ancestors 'none'",
       "base-uri 'self'",
