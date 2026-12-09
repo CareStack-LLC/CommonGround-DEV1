@@ -94,3 +94,16 @@ async def test_legacy_swap_notifies_and_cannot_be_answered_twice(ctx):
     with pytest.raises(HTTPException) as exc:
         await ep.respond_to_swap(swap.id, SwapResponseAction(approved=False), current_user=a, db=db)
     assert exc.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_conflict_check_is_scoped_to_the_family(ctx):
+    db, a, b, out, fam = ctx
+    start = datetime.utcnow() + timedelta(days=3)
+    with pytest.raises(HTTPException) as exc:
+        await ep.check_event_conflicts(case_id=fam.id, start_time=start, end_time=start + timedelta(hours=1),
+                                       current_user=out, db=db)
+    assert exc.value.status_code == 404
+    res = await ep.check_event_conflicts(case_id=fam.id, start_time=start, end_time=start + timedelta(hours=1),
+                                         current_user=b, db=db)
+    assert res.has_conflicts is False

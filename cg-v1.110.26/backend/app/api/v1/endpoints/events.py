@@ -399,6 +399,12 @@ async def check_event_conflicts(
 
     ARIA integration: Returns neutral warnings without revealing details.
     """
+    from app.services.event import _check_event_access
+
+    has_access, _, _ = await _check_event_access(db, case_id, current_user.id)
+    if not has_access:
+        # Otherwise anyone could probe another family's busy times.
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
     result = await EventService.check_event_conflicts(
         db=db,
         case_id=case_id,
