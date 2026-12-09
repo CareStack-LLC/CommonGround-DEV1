@@ -13,7 +13,7 @@ import { MovieDetailModal } from '@/components/kidcoms/movie-detail-modal';
 import { TogetherCallPicker } from '@/components/kidcoms/together-call-picker';
 import { theaterContent, VideoCategory, videoCategories } from '@/lib/theater-content';
 import type { VideoContent } from '@/lib/theater-content';
-import type { WatchProgress, VideoStats } from '@/lib/watch-progress';
+import { getVideoStats, getContinueWatching, getWatchProgress, getFavorites, type WatchProgress, type VideoStats } from '@/lib/watch-progress';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
 import { hasSession } from '@/lib/participant-session';
 
@@ -25,6 +25,19 @@ interface ChildUserData {
   childName: string;
   avatarId?: string;
   familyFileId: string;
+}
+
+/** A movie as the KidSpace API returns it. */
+interface ApiMovie {
+  id: string;
+  title: string;
+  video_url?: string | null;
+  poster_url?: string | null;
+  duration_minutes?: number | null;
+  description?: string | null;
+  genre_name?: string | null;
+  age_min?: number | null;
+  age_max?: number | null;
 }
 
 export default function MoviesPage() {
@@ -48,7 +61,7 @@ export default function MoviesPage() {
   const [isLoadingVideos, setIsLoadingVideos] = useState(true);
 
   // Watch Together state
-  const [watchTogetherMovie, setWatchTogetherMovie] = useState<any | null>(null);
+  const [watchTogetherMovie, setWatchTogetherMovie] = useState<VideoContent | null>(null);
   // "Watch together" card: first pick the movie, then who to watch it with.
   const [choosingWatchMovie, setChoosingWatchMovie] = useState(false);
 
@@ -66,7 +79,7 @@ export default function MoviesPage() {
             animation: 'animation', action: 'action', family: 'family',
             commonground_originals: 'commonground_originals',
           };
-          const apiMapped: VideoContent[] = items.map((m: any) => ({
+          const apiMapped: VideoContent[] = items.map((m: ApiMovie) => ({
             id: m.id,
             title: m.title,
             url: m.video_url || '',
@@ -118,14 +131,13 @@ export default function MoviesPage() {
 
       setUserData(user);
 
-      const { getVideoStats, getContinueWatching, getWatchProgress, getFavorites } = require('@/lib/watch-progress');
       setStats(getVideoStats());
       setContinueWatching(getContinueWatching());
 
       const map: Record<string, WatchProgress | null> = {};
       allVideos.forEach(v => { map[v.id] = getWatchProgress(v.id); });
       setProgressMap(map);
-      setFavoritesSet(new Set(getFavorites() as string[]));
+      setFavoritesSet(new Set(getFavorites()));
 
       setIsLoading(false);
     } catch (error) {
@@ -225,7 +237,7 @@ export default function MoviesPage() {
             ].map(({ key, label, Icon }: { key: string; label: string; Icon?: typeof Play }) => (
               <button
                 key={key}
-                onClick={() => setSelectedCategory(key as any)}
+                onClick={() => setSelectedCategory(key as typeof selectedCategory)}
                 aria-pressed={selectedCategory === key}
                 className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-base font-semibold transition-colors duration-200 border ${selectedCategory === key
                   ? 'bg-kid-go border-kid-go text-white'

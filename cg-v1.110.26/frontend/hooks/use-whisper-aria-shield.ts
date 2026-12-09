@@ -181,7 +181,7 @@ export function useWhisperARIAShield({
       }
 
       // Add remote audio for full conversation capture
-      Object.values(participants).forEach((participant: any) => {
+      Object.values(participants).forEach((participant) => {
         if (participant.local) return;
 
         const remoteAudioTrack = participant.tracks?.audio?.persistentTrack || participant.tracks?.audio?.track;

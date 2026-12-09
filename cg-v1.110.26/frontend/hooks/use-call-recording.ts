@@ -72,7 +72,7 @@ export function useCallRecording({
       }
 
       // Add remote audio
-      Object.values(participants).forEach((participant: any) => {
+      Object.values(participants).forEach((participant) => {
         if (participant.local) return;
 
         const remoteAudioTrack = participant.tracks?.audio?.persistentTrack || participant.tracks?.audio?.track;

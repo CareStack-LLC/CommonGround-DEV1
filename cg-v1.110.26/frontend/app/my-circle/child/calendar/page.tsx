@@ -124,8 +124,8 @@ export default function KidSpaceCalendarPage() {
       setLoading(true);
       const data = await childEventsAPI.getUpcoming(50);
       setEvents(data);
-    } catch (err: any) {
-      setError(err?.message || "Couldn't load your calendar");
+    } catch (err: unknown) {
+      setError((err as { message?: string } | null)?.message || "Couldn't load your calendar");
     } finally {
       setLoading(false);
     }
