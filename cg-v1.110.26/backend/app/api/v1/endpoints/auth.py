@@ -328,7 +328,7 @@ async def test_email(
     elif template == "payment_reminder":
         result = await email_service.send_payment_reminder(to_email=email, to_name=name, amount_due=42.75, due_date="March 25, 2026", payment_url=f"{url}/clearfund/pay")
     elif template == "subscription_activated":
-        result = await email_service.send_subscription_activated(to_email=email, to_name=name, plan_name="CommonGround Pro", features=["Unlimited messaging", "Court-ready reports", "Priority ARIA analysis", "Professional access"])
+        result = await email_service.send_subscription_activated(to_email=email, to_name=name, plan_name="CommonGround Pro", features=["Unlimited messaging", "Printable reports to share with your attorney", "Priority ARIA analysis", "Professional access"])
     elif template == "subscription_cancelled":
         result = await email_service.send_subscription_cancelled(to_email=email, to_name=name, plan_name="CommonGround Pro", end_date="April 18, 2026")
     elif template == "payment_failed":

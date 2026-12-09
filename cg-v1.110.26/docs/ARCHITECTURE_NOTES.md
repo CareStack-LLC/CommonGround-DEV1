@@ -45,6 +45,23 @@ Backend auth: `get_current_user` (`backend/app/core/security.py`) validates the
 Bearer JWT (PyJWT, HS256, verifies `exp`/`type`). JWTs are signed with PyJWT, not
 python-jose (dropped to remove the no-fix `ecdsa` Minerva CVE).
 
+**Refresh token is never in a response body** (login/register/oauth-sync/refresh
+return only the access token). `/auth/refresh` still *accepts* a body
+`refresh_token` as input, for test harnesses.
+
+**Signing out everywhere works without Redis.** Every token carries `iat`.
+`users.sessions_revoked_at` is a naive-UTC boundary: any token issued before it
+is rejected by `get_current_user`, `/auth/refresh`, the parent/child messaging
+requester and the parent websocket (`token_issued_before_revocation`). It is set
+by `POST /auth/logout-all` and by a successful password reset (which only takes a
+Supabase *recovery* token). Redis revocation still runs on top, but no longer
+decides alone. **Any new code that decodes a JWT itself must call
+`get_current_user` or `token_issued_before_revocation` and check `type`.**
+
+There are no hardcoded admins: grant one with `backend/scripts/grant_admin.py`.
+The court portal's demo access code is gone; `/court/login` returns 501 until real
+court-professional sign-in is built.
+
 **Not yet migrated:** the kids' `child_token` / `circle_token` device-login flow
 still uses `localStorage` — separate, more complex flow, tracked as follow-up.
 

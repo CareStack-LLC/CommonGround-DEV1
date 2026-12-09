@@ -195,18 +195,15 @@ async def _get_requester(
             )
         return "child", cu.child_id, cu
 
-    # Fall through to treating this as a parent token.
-    user_id = payload.get("sub")
-    if not user_id:
+    # Anything else must be a parent's access token, checked the full way
+    # (token type, Redis and DB revocation, active account) by get_current_user.
+    if token_type not in (None, "access"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
         )
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
-    if user is None or not getattr(user, "is_active", True):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
-        )
+    from app.core.security import get_current_user
+
+    user = await get_current_user(credentials=credentials, db=db)
     return "parent", user.id, user
 
 
