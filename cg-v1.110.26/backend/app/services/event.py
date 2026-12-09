@@ -10,6 +10,7 @@ Handles:
 
 from typing import Optional, List, Dict, Any
 from datetime import datetime
+import logging
 import uuid
 
 from sqlalchemy import select, and_, or_
@@ -22,6 +23,8 @@ from app.models.case import CaseParticipant
 from app.models.family_file import FamilyFile
 from app.services.time_block import TimeBlockService, normalize_datetime
 from app.core.websocket import manager
+
+logger = logging.getLogger(__name__)
 
 
 async def _check_event_access(
@@ -60,6 +63,25 @@ async def _check_event_access(
         return True, case_id, True
 
     return False, case_id, False
+
+
+async def _notify_swap(db: AsyncSession, family, to_user: Optional[str], title: str, body: str) -> None:
+    """In-app (and email) notice for the legacy swap flow. Best-effort.
+
+    The legacy flow only broadcast over the websocket, so a parent who wasn't
+    on the page never learned a swap was asked for or answered.
+    """
+    if not to_user:
+        return
+    try:
+        from app.services.notification_service import NotificationService
+
+        await NotificationService().create(
+            db, user_id=to_user, notification_type="agreement_change", title=title,
+            body=body, action_url="/schedule", family_file_id=family.id,
+        )
+    except Exception as exc:  # never block the swap on a notification
+        logger.warning("swap notification failed: %s", exc)
 
 
 class EventService:
@@ -142,6 +164,14 @@ class EventService:
             event_family_file_id = family_file_id
         elif not professional_id:
             raise ValueError("Either collection_id or family_file_id is required for parent events")
+
+        # Parent events: the creator must be a parent in that family file
+        # (a family_file_id in the body was trusted as-is, so any signed-in
+        # user could put events on another family's calendar).
+        if not professional_id and event_family_file_id:
+            has_access, _, _ = await _check_event_access(db, event_family_file_id, user_id)
+            if not has_access:
+                raise PermissionError("No access to this family file")
 
         # Validate times
         if end_time <= start_time:
@@ -304,10 +334,14 @@ class EventService:
         case_id: str,
         viewer_id: str,
         start_date: Optional[datetime] = None,
-        end_date: Optional[datetime] = None
+        end_date: Optional[datetime] = None,
+        include_cancelled: bool = False,
     ) -> List[ScheduleEvent]:
         """
         List events for a case or family file (privacy filtered).
+
+        Cancelled events are left out unless `include_cancelled` (the
+        calendar has no cancelled styling, so they showed as live events).
 
         Args:
             db: Database session
@@ -333,6 +367,8 @@ class EventService:
                     ScheduleEvent.visibility == "co_parent"
                 )
             )
+            if not include_cancelled:
+                query = query.where(ScheduleEvent.status != "cancelled")
         else:
             query = select(ScheduleEvent).where(
                 ScheduleEvent.case_id == effective_id,
@@ -341,6 +377,8 @@ class EventService:
                     ScheduleEvent.visibility == "co_parent"
                 )
             )
+            if not include_cancelled:
+                query = query.where(ScheduleEvent.status != "cancelled")
 
         # Add date filters (normalize to strip timezone for PostgreSQL)
         if start_date:
@@ -610,6 +648,10 @@ class EventService:
         if rsvp_status not in valid_statuses:
             raise ValueError(f"Invalid RSVP status. Must be one of: {valid_statuses}")
 
+        # Only someone who can see the event may RSVP to it.
+        if await EventService.get_event(db, event_id, parent_id) is None:
+            raise PermissionError("Event not found or no access")
+
         # Get or create attendance record
         result = await db.execute(
             select(EventAttendance).where(
@@ -856,6 +898,12 @@ class EventService:
         await db.flush()
         await db.refresh(event)
 
+        other_id = family.parent_b_id if user_id == family.parent_a_id else family.parent_a_id
+        await _notify_swap(
+            db, family, to_user=other_id, title="Swap request",
+            body=f"Your co-parent asked to swap {target_date:%a %b %-d}: {reason[:120]}",
+        )
+
         # Notify Co-Parent (WS) - reuse generic event created
         await manager.broadcast_to_case({
             "type": "swap_request_created",
@@ -899,6 +947,8 @@ class EventService:
             ).scalar_one_or_none()
         if not family or user_id not in (family.parent_a_id, family.parent_b_id):
             raise PermissionError("Swap request not found")
+        if event.status != "pending":
+            raise ValueError("This swap request has already been answered")
 
         event.modification_approved = approved
         event.modification_approved_by = user_id
@@ -919,6 +969,13 @@ class EventService:
         event.updated_at = datetime.utcnow()
         await db.flush()
         
+        await _notify_swap(
+            db, family, to_user=event.modification_requested_by,
+            title="Swap request approved" if approved else "Swap request declined",
+            body=f"Your swap request for {event.start_time:%a %b %-d} was "
+                 f"{'approved' if approved else 'declined'}.",
+        )
+
         # Notify requester
         await manager.broadcast_to_case({
             "type": "swap_request_updated",
