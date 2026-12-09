@@ -749,3 +749,24 @@ class KidSpaceUsage(Base, UUIDMixin):
     usage_date: Mapped[date] = mapped_column(Date)
     minutes: Mapped[int] = mapped_column(Integer, default=0)
     last_heartbeat_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+
+class KidSpaceActivity(Base, UUIDMixin):
+    """One stretch of a child watching a movie or reading a book in KidSpace.
+
+    Parents see these per child (PAR-04). Data minimisation (COPPA): only the
+    title's id, the kind, and when the stretch started and was last renewed.
+    No title text, device, page or position is stored; the title is looked up
+    in the library when a parent reads the history. Kept 90 days
+    (``retention.kidspace_activity``), like screen-time usage.
+    """
+
+    __tablename__ = "kidspace_activity"
+    __table_args__ = (Index("ix_kidspace_activity_child_started", "child_id", "started_at"),)
+
+    child_id: Mapped[str] = mapped_column(String(36), index=True)
+    family_file_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    kind: Mapped[str] = mapped_column(String(10))  # movie | book
+    title_id: Mapped[str] = mapped_column(String(64))
+    started_at: Mapped[datetime] = mapped_column(DateTime)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime)

@@ -71,6 +71,7 @@ from app.models.kidcoms import (
     KidComsMessage,
     KidComsSession,
     KidComsSessionInvite,
+    KidSpaceActivity,
     KidSpaceUsage,
 )
 from app.models.parent_child_message import ParentChildMessage
@@ -147,6 +148,7 @@ CHILD_DATA_TABLES: Dict[str, TableRule] = {
     "recording_export_logs": TableRule(True, DELETE, "Exports of the child's recordings."),
     # Usage, chores, rewards, wallet, photos, contacts
     "kidspace_usage": TableRule(True, DELETE, "Daily KidSpace minutes."),
+    "kidspace_activity": TableRule(True, DELETE, "Movies and books the child opened (title id and times)."),
     "chores": TableRule(True, DELETE, "Chores and photo proofs."),
     "reward_redemptions": TableRule(True, DELETE, "Rewards the child redeemed."),
     "child_photos": TableRule(True, DELETE, "Photos of the child."),
@@ -281,6 +283,7 @@ async def collect(db: AsyncSession, child: Child) -> Collected:
         CallMonitorEvent.session_id.in_(c.ids("call_monitor_sessions"))))
 
     r["kidspace_usage"] = await _all(db, select(KidSpaceUsage).where(KidSpaceUsage.child_id == cid))
+    r["kidspace_activity"] = await _all(db, select(KidSpaceActivity).where(KidSpaceActivity.child_id == cid))
     r["chores"] = await _all(db, select(Chore).where(Chore.child_id == cid))
     r["reward_redemptions"] = await _all(db, select(RewardRedemption).where(RewardRedemption.child_id == cid))
     r["child_photos"] = await _all(db, select(ChildPhoto).where(ChildPhoto.child_id == cid))
@@ -475,7 +478,7 @@ DELETE_ORDER = [
     "kidspace_goodnight_calls", "kidcoms_sessions",
     "circle_call_sessions", "circle_call_rooms",
     "circle_messages", "circle_message_uploads", "chat_safety_events", "parent_child_messages",
-    "kidspace_usage", "chores", "reward_redemptions", "child_photos", "circle_permissions",
+    "kidspace_usage", "kidspace_activity", "chores", "reward_redemptions", "child_photos", "circle_permissions",
     "child_users",
 ]
 
