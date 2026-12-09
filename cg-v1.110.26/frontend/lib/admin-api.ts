@@ -727,6 +727,23 @@ export interface InboxStats {
 
 // --- API calls ---
 
+export interface LegalHold {
+  id: string;
+  family_file_id: string;
+  family_file_number?: string | null;
+  family_title?: string | null;
+  record_type: string | null;
+  reason: string;
+  placed_by: string;
+  placed_at: string | null;
+  review_date: string | null;
+  released_at: string | null;
+  released_by: string | null;
+  release_reason: string | null;
+  is_active: boolean;
+  review_overdue: boolean;
+}
+
 export const adminAPI = {
   getDashboard: () => adminFetch<DashboardData>('/admin/dashboard'),
 
@@ -758,6 +775,19 @@ export const adminAPI = {
       `/admin/users/${userId}/status?is_active=${isActive}&reason=${encodeURIComponent(reason)}`,
       { method: 'PATCH' }
     ),
+
+  // ── Legal-hold register (super admin) ──
+  listLegalHolds: (params: { familyFileId?: string; includeReleased?: boolean } = {}) => {
+    const q = new URLSearchParams();
+    if (params.familyFileId) q.set('family_file_id', params.familyFileId);
+    if (params.includeReleased) q.set('include_released', 'true');
+    return adminFetch<{ items: LegalHold[] }>(`/admin/legal-holds?${q.toString()}`);
+  },
+  legalHoldRecordTypes: () => adminFetch<{ record_types: string[] }>('/admin/legal-holds/record-types'),
+  placeLegalHold: (body: { family_file_id: string; record_type?: string | null; reason: string; review_date?: string | null }) =>
+    adminFetch<LegalHold>('/admin/legal-holds', { method: 'POST', body: JSON.stringify(body) }),
+  releaseLegalHold: (holdId: string, reason: string) =>
+    adminFetch<LegalHold>(`/admin/legal-holds/${holdId}/release`, { method: 'POST', body: JSON.stringify({ reason }) }),
 
   // ── Platform actions (child-safety, user lifecycle, grants, flags, comms) ──
   getSafetyIncidents: (params: { days?: number; minSeverity?: string; category?: string; limit?: number } = {}) => {
