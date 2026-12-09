@@ -43,6 +43,7 @@ export const RETENTION_SCHEDULE: RetentionRow[] = [
   { data: 'Child chat messages', kept: '12 months after the last message in the conversation', child: true },
   { data: 'Call recordings (made only when a call is flagged or court-required)', kept: '30 days. If a safety flag is open or a legal hold applies: until resolved, at most 12 months unless a court order requires longer', child: true },
   { data: 'Call transcripts and monitor events for flagged content', kept: '12 months', child: true },
+  { data: 'Supervised-visit transcripts and recordings', kept: '90 days after the visit. If a safety check flagged the visit or a legal hold applies: 2 years after the visit, or until the hold is released if that is later', child: true },
   { data: 'Safety events', kept: '24 months', child: true },
   { data: 'Screen-time usage', kept: '90 days', child: true },
   { data: 'Goodnight call details (length, the story or game opened)', kept: '90 days', child: true },
@@ -52,6 +53,7 @@ export const RETENTION_SCHEDULE: RetentionRow[] = [
   { data: 'Deleted accounts', kept: 'Erased within 30 days of the request', child: false },
   { data: 'Backups', kept: 'Roll off within 30 days', child: true },
   { data: 'Co-parent messages and shared family records', kept: 'While the family file is active, and 7 years after it closes', child: false },
+  { data: 'Audit logs and the case event log (records of who did what, and when)', kept: '7 years from when each entry is made; longer if a legal hold applies', child: false },
 ];
 
 export interface Subprocessor {
