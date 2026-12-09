@@ -927,7 +927,7 @@ async def send_message(
         message_data.family_file_id,
     )
 
-    # Block-level content (threat, sexual, hate) that ARIA did not hard-block
+    # Block-level categories (threat, sexual, hate) that ARIA did not hard-block
     # -- e.g. the AI judged a pattern block a false alarm -- is held for
     # rewording: it can't be sent as written (docs/ARIA3.md, "never delivered
     # as written"). The parent can use ARIA's rewrite or reword it.
@@ -936,7 +936,10 @@ async def send_message(
         and aria_analysis
         and aria_analysis.is_flagged
         and not aria_analysis.block_send
-        and (aria_analysis.toxicity_score or 0.0) >= 0.8
+        and any(
+            getattr(c, "value", c) in ("threatening", "hate_speech", "sexual_harassment")
+            for c in (aria_analysis.categories or [])
+        )
     )
 
     if (
