@@ -538,7 +538,7 @@ function FindProfessionalsContent() {
 export default function FindProfessionalsPage() {
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background pb-20 lg:pb-0">
+      <div className="min-h-screen bg-background pb-20">
         <Navigation />
         <PageContainer background="transparent">
           <FindProfessionalsContent />

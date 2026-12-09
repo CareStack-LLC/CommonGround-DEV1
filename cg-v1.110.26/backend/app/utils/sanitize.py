@@ -63,6 +63,28 @@ def sanitize_text(text: str, max_length: int = 10000) -> str:
     return clean_text.strip()
 
 
+def sanitize_plain_text(text: str, max_length: int = 10000) -> str:
+    """Like ``sanitize_text`` (tags stripped), but keep ``&``, ``<`` and ``>``.
+
+    ``bleach`` HTML-escapes what it keeps, so "5 & 6" was stored as
+    "5 &amp; 6" and shown that way (React escapes again). For plain text that
+    is only ever rendered escaped (React, autoescaped Jinja, JSON), store what
+    the person typed. Tags are still stripped, repeatedly, so an escaped tag
+    can't come back as a real one.
+    """
+    if not text:
+        return ""
+    clean = text
+    for _ in range(5):
+        nxt = sanitize_text(clean, max_length=max_length)
+        nxt = nxt.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+        if nxt == clean:
+            return clean.strip()
+        clean = nxt
+    # Deeply nested escaping: keep bleach's escaped output.
+    return sanitize_text(clean, max_length=max_length)
+
+
 def sanitize_email(email: str) -> str:
     """
     Validate and sanitize email address.

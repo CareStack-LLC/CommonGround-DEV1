@@ -136,6 +136,55 @@ def rules_from_parenting(parenting, tz: str, today: date) -> MappingResult:
     return MappingResult(rules, warnings)
 
 
+_HOLIDAY_ARRANGEMENTS = {
+    "always_parent_a": "A",
+    "always_parent_b": "B",
+    "parent_a_even_years": "A_even_years",
+    "parent_b_even_years": "A_odd_years",
+    "alternate_yearly": "A_even_years",
+}
+
+
+def builder_holiday_rules(holidays) -> Tuple[list, List[str]]:
+    """HolidayScheduleData (agreement builder) -> HolidayRules + warnings.
+
+    Without this, holidays chosen in the builder never reached the v2
+    schedule: activation skips the legacy holiday events when schedule_v2 is
+    on, so the regular pattern silently ran straight through every holiday.
+    """
+    from app.services.schedule_engine.from_court_order import _HOLIDAYS, _time_in
+    from app.services.schedule_engine.rules import HolidayRule
+
+    rules: list = []
+    warnings: List[str] = []
+    for h in holidays or []:
+        name = (getattr(h, "holiday_name", "") or "").strip()
+        lowered = name.lower()
+        if not name or "birthday" in lowered:
+            continue  # birthdays stay calendar events (dates differ per child)
+        fields = next((f for key, f in _HOLIDAYS if key in lowered), None)
+        if fields is None:
+            warnings.append(f"Holiday '{name}' needs a date set by hand; it isn't on the schedule.")
+            continue
+        assignment = _HOLIDAY_ARRANGEMENTS.get((getattr(h, "arrangement", "") or "").strip().lower())
+        if assignment is None:
+            warnings.append(f"'{name}' ({h.arrangement}) can't be scheduled automatically; add it by hand.")
+            continue
+        start_txt, end_txt = getattr(h, "start_time", None), getattr(h, "end_time", None)
+        day_before = "before" in (start_txt or "").lower()
+        rules.append(HolidayRule(
+            name=name, assignment=assignment,
+            start_offset_days=-1 if day_before else 0,
+            duration_days=2 if day_before else 1,
+            start_time=_time_in(start_txt, time(9, 0)),
+            end_time=_time_in(end_txt, time(18, 0)),
+            **fields,
+        ))
+        if (h.arrangement or "").strip().lower() == "alternate_yearly":
+            warnings.append(f"'{name}' alternates yearly; parent A has it in even years.")
+    return rules, warnings
+
+
 async def resolve_family_timezone(db: AsyncSession, family_file: FamilyFile) -> str:
     if getattr(family_file, "timezone", None):
         return family_file.timezone
@@ -147,6 +196,16 @@ async def resolve_family_timezone(db: AsyncSession, family_file: FamilyFile) -> 
         )
     ).scalar_one_or_none()
     return tz or DEFAULT_TZ
+
+
+def local_today(tz: str) -> date:
+    """Today's date in the family's zone. The server runs in UTC, so
+    date.today() is already tomorrow on a US evening; regenerating from there
+    left tonight on the old plan (an approved swap for tonight didn't apply)."""
+    from datetime import timezone as _tz
+    from zoneinfo import ZoneInfo
+
+    return datetime.now(_tz.utc).astimezone(ZoneInfo(tz or DEFAULT_TZ)).date()
 
 
 def load_rules(agreement) -> Optional[ScheduleRules]:
@@ -232,6 +291,10 @@ async def materialize(
     summary = MaterializeSummary()
     if not family_file.parent_b_id:
         return summary  # nobody to exchange with yet
+    # Production sessions don't autoflush: flush the caller's pending changes
+    # (e.g. a change request just approved/withdrawn) so the queries below
+    # see them. Without this a swap only took effect on the NEXT rebuild.
+    await db.flush()
 
     sched = generate(rules, start, end)
     if not sched.intervals:

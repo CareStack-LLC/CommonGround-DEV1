@@ -19,7 +19,7 @@ migration across dozens of tables.
 from datetime import datetime, timezone
 from typing import Annotated
 
-from pydantic import AfterValidator
+from pydantic import AfterValidator, PlainSerializer
 
 
 def to_naive_utc(value: datetime) -> datetime:
@@ -31,3 +31,16 @@ def to_naive_utc(value: datetime) -> datetime:
 
 # Use on request/input datetime fields that land in naive DateTime columns.
 NaiveUTCDatetime = Annotated[datetime, AfterValidator(to_naive_utc)]
+
+
+def to_utc_iso(value: datetime) -> str:
+    """ISO 8601 with an explicit UTC 'Z'. Naive values are UTC (storage convention)."""
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value.isoformat() + "Z"
+
+
+# Use on response datetime fields read by browsers. Without the 'Z' a naive
+# "2026-12-13T01:00:00" is parsed by JS as LOCAL time, so a 5 PM PT handoff
+# showed at 1 AM the next day.
+UTCDatetime = Annotated[datetime, PlainSerializer(to_utc_iso, return_type=str, when_used="json")]

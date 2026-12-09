@@ -17,7 +17,10 @@ services:
         value: 10000
 
   # ---------------------------------------------------------------------
-  # Background workers / cron jobs.
+  # Background workers / cron jobs. The recurring in-app jobs (reminders,
+  # auto-close, outbox, roller, retention, digests, watchdogs) are NOT here:
+  # they run inside the web service (app/services/scheduler.py), one
+  # scheduler per host (flock) with Redis locks across hosts.
   #
   # None of these ran in production before this file was updated — only
   # the web service above was deployed, so aria_worker (async ARIA
@@ -30,13 +33,11 @@ services:
   # "Environment Group" and link it to all services below.
   # ---------------------------------------------------------------------
 
-  - type: worker
-    name: commonground-aria-worker
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    dockerCommand: python -m app.worker.aria_worker
-    plan: starter
-    autoDeploy: true
+  # commonground-aria-worker was removed on 2026-12-09: it polled the
+  # aria_jobs table, which nothing writes any more (ARIA 3 reviews every
+  # message inline, app/services/aria3/), and the table is not created by
+  # Alembic, so on a fresh database the worker crash-loops. The Render
+  # service should be suspended; app/worker/aria_worker.py is kept for now.
 
   - type: cron
     name: commonground-rolling-generator
@@ -51,7 +52,7 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerCommand: python -m app.worker.expire_requests
-    schedule: "15 7 * * *"  # daily 07:15 UTC
+    schedule: "15 7 * * *"  # daily 07:15 UTC (rolling_generator also expires these; harmless overlap)
     plan: starter
 
   - type: cron

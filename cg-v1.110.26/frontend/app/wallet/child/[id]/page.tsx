@@ -95,7 +95,7 @@ function ChildWalletContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background pb-20 lg:pb-0">
+      <div className="min-h-screen bg-background pb-20">
         <Navigation />
         <div className="flex items-center justify-center h-[calc(100vh-4rem)]" role="status">
           <div className="text-center">
@@ -109,7 +109,7 @@ function ChildWalletContent() {
 
   if (error || !childWallet) {
     return (
-      <div className="min-h-screen bg-background pb-20 lg:pb-0">
+      <div className="min-h-screen bg-background pb-20">
         <Navigation />
         <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
           <div className="text-center max-w-md px-6">

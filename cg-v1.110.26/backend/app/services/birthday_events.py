@@ -18,8 +18,9 @@ Idempotency key: (family_file_id, child_id, birthday_date.year).
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import List, Optional
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,6 +32,16 @@ from app.models.schedule import ScheduleEvent
 logger = logging.getLogger(__name__)
 
 WINDOW_DAYS = 400  # a little over a year — always covers the next birthday
+_UTC = ZoneInfo("UTC")
+
+
+def _family_tz(family: FamilyFile) -> ZoneInfo:
+    from app.utils.timezone import DEFAULT_TIMEZONE
+
+    try:
+        return ZoneInfo(family.timezone or DEFAULT_TIMEZONE)
+    except Exception:  # noqa: BLE001
+        return ZoneInfo(DEFAULT_TIMEZONE)
 
 
 def _next_birthday(today: date, dob: date) -> Optional[date]:
@@ -52,7 +63,8 @@ def _next_birthday(today: date, dob: date) -> Optional[date]:
 
 async def generate_birthday_events(db: AsyncSession) -> dict:
     """Create any missing birthday events for children across all family files."""
-    today = datetime.utcnow().date()
+    now_utc = datetime.utcnow()
+    families: dict = {}
 
     child_rows = await db.execute(
         select(Child).where(
@@ -73,32 +85,49 @@ async def generate_birthday_events(db: AsyncSession) -> dict:
             skipped += 1
             continue
 
+        if child.family_file_id not in families:
+            families[child.family_file_id] = (
+                await db.execute(select(FamilyFile).where(FamilyFile.id == child.family_file_id))
+            ).scalar_one_or_none()
+        family_file = families[child.family_file_id]
+        if not family_file:
+            skipped += 1
+            continue
+
+        # The birthday is a day in the family's time zone. Storage is naive
+        # UTC, so the event runs from local midnight to the next local
+        # midnight expressed in UTC (00:00 UTC showed as 4 PM the day before
+        # for a Pacific family).
+        tz = _family_tz(family_file)
+        today = now_utc.replace(tzinfo=_UTC).astimezone(tz).date()
         next_bd = _next_birthday(today, child.date_of_birth)
         if next_bd is None or (next_bd - today).days > WINDOW_DAYS:
             skipped += 1
             continue
+        local_start = datetime.combine(next_bd, time.min, tzinfo=tz)
+        window_start = local_start.astimezone(_UTC).replace(tzinfo=None)
+        window_end = (
+            datetime.combine(next_bd + timedelta(days=1), time.min, tzinfo=tz)
+            .astimezone(_UTC).replace(tzinfo=None) - timedelta(seconds=1)
+        )
 
-        # Confirm a birthday event for this year doesn't already exist.
-        window_start = datetime.combine(next_bd, datetime.min.time())
-        window_end = datetime.combine(next_bd, datetime.max.time())
+        # Confirm a birthday event for this year doesn't already exist (any
+        # start within a day either side, whatever zone it was made in).
+        # child_ids is a plain JSON column: `.contains()` compiles to
+        # `json LIKE text`, which Postgres rejects (the job crashed on every
+        # run). Filter the child in Python; there are at most a handful of
+        # birthday events per family per day.
         existing = await db.execute(
-            select(ScheduleEvent.id).where(
+            select(ScheduleEvent.child_ids).where(
                 and_(
                     ScheduleEvent.family_file_id == child.family_file_id,
                     ScheduleEvent.event_type == "birthday",
-                    ScheduleEvent.start_time >= window_start,
-                    ScheduleEvent.start_time <= window_end,
-                    ScheduleEvent.child_ids.contains([str(child.id)]),
+                    ScheduleEvent.start_time >= window_start - timedelta(days=1),
+                    ScheduleEvent.start_time <= window_end + timedelta(days=1),
                 )
             )
         )
-        if existing.first():
-            skipped += 1
-            continue
-
-        ff = await db.execute(select(FamilyFile).where(FamilyFile.id == child.family_file_id))
-        family_file = ff.scalar_one_or_none()
-        if not family_file:
+        if any(str(child.id) in (ids or []) for ids in existing.scalars().all()):
             skipped += 1
             continue
 

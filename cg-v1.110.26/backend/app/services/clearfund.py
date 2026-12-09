@@ -50,6 +50,12 @@ from app.schemas.clearfund import (
 )
 
 
+
+# Statuses that are not money anyone owes: withdrawn, lapsed, not yet agreed
+# (expense_approval), declined by the other parent, or recurring templates
+# (their dated instances are the real obligations).
+_NOT_OWED_STATUSES = ("cancelled", "expired", "pending_approval", "declined", "template")
+
 class ClearFundService:
     """Service for ClearFund obligation management."""
 
@@ -914,6 +920,11 @@ class ClearFundService:
             if new_funded > funding.amount_required:
                 new_funded = funding.amount_required  # Cap at required amount
             applied = new_funded - funding.amount_funded
+            if applied <= 0:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Your share of this expense is already fully paid.",
+                )
 
             funding.amount_funded = new_funded
             funding.stripe_payment_intent_id = data.stripe_payment_intent_id
@@ -952,7 +963,9 @@ class ClearFundService:
                 entry_type="payment",
                 obligor_id=user.id,
                 obligee_id=other_parent_id or user.id,
-                amount=data.amount,
+                # The amount actually applied (capped at this parent's share),
+                # not what was typed — the ledger must match the funding rows.
+                amount=applied,
                 running_balance=Decimal("0"),  # Will be calculated
                 obligation_id=obligation.id,
                 credit_source="payment",
@@ -1400,7 +1413,7 @@ class ClearFundService:
             .where(
                 and_(
                     obligation_filter,
-                    Obligation.status.notin_(["cancelled", "expired"])  # Include completed
+                    Obligation.status.notin_(_NOT_OWED_STATUSES)  # Include completed
                 )
             )
         )
@@ -1425,7 +1438,7 @@ class ClearFundService:
             .where(
                 and_(
                     obligation_filter,
-                    Obligation.status.notin_(["completed", "cancelled", "expired"])
+                    Obligation.status.notin_(("completed",) + _NOT_OWED_STATUSES)
                 )
             )
         )
@@ -1443,7 +1456,7 @@ class ClearFundService:
                     and_(
                         obligation_filter,
                         ObligationFunding.parent_id == petitioner_id,
-                        Obligation.status.notin_(["completed", "cancelled", "expired"])
+                        Obligation.status.notin_(("completed",) + _NOT_OWED_STATUSES)
                     )
                 )
             )
@@ -1458,7 +1471,7 @@ class ClearFundService:
                     and_(
                         obligation_filter,
                         ObligationFunding.parent_id == respondent_id,
-                        Obligation.status.notin_(["completed", "cancelled", "expired"])
+                        Obligation.status.notin_(("completed",) + _NOT_OWED_STATUSES)
                     )
                 )
             )
@@ -1488,7 +1501,7 @@ class ClearFundService:
                 and_(
                     obligation_filter,
                     Obligation.due_date < datetime.utcnow(),
-                    Obligation.status.notin_(["completed", "cancelled", "expired"])
+                    Obligation.status.notin_(("completed",) + _NOT_OWED_STATUSES)
                 )
             )
         )
@@ -2037,11 +2050,17 @@ class LedgerService:
         page: int = 1,
         page_size: int = 50
     ) -> Tuple[list[PaymentLedger], int]:
-        """Get paginated ledger entries for a case."""
-        # Build query
+        """Get paginated ledger entries for a case or family file."""
+        # Access check (was missing: any user could read any case's ledger),
+        # and family-file entries live under family_file_id, not case_id.
+        access = await ClearFundService(self.db)._verify_case_access(case_id, user)
+        if access.is_family_file:
+            scope = PaymentLedger.family_file_id == case_id
+        else:
+            scope = PaymentLedger.case_id == access.effective_case_id
         query = (
             select(PaymentLedger)
-            .where(PaymentLedger.case_id == case_id)
+            .where(scope)
             .order_by(PaymentLedger.effective_date.desc())
         )
 
@@ -2102,23 +2121,17 @@ class LedgerService:
         stripe_payment_intent_id: Optional[str] = None
     ) -> PaymentLedger:
         """Record a prepayment credit."""
+        # Access check (was missing: anyone could credit any case's ledger).
+        cf = ClearFundService(self.db)
+        access = await cf._verify_case_access(case_id, user)
         try:
             # Get other parent
-            result = await self.db.execute(
-                select(CaseParticipant)
-                .where(
-                    and_(
-                        CaseParticipant.case_id == case_id,
-                        CaseParticipant.user_id != user.id,
-                        CaseParticipant.is_active == True
-                    )
-                )
-            )
-            other_parent = result.scalar_one_or_none()
-            other_parent_id = other_parent.user_id if other_parent else user.id
+            pet, resp = await cf._get_case_participants(case_id, is_family_file=access.is_family_file)
+            other_parent_id = (resp if user.id == pet else pet) or user.id
 
             entry = PaymentLedger(
-                case_id=case_id,
+                case_id=None if access.is_family_file else access.effective_case_id,
+                family_file_id=case_id if access.is_family_file else None,
                 entry_type="credit",
                 obligor_id=user.id,
                 obligee_id=other_parent_id,

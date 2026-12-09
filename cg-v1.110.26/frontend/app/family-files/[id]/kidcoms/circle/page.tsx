@@ -336,7 +336,7 @@ export default function CircleManagementPage() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-cg-background pb-20 lg:pb-0">
+      <div className="min-h-screen bg-cg-background pb-20">
         <Navigation />
 
         <PageContainer>

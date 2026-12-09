@@ -107,6 +107,8 @@ async def create_event(
 
         return ScheduleEventResponse(**filtered_data)
 
+    except PermissionError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Family file not found")
     except ValueError as e:
         logger.error(f"Failed to create event: {e}")
         capture_error(e)
@@ -331,6 +333,8 @@ async def update_rsvp(
 
         return EventAttendanceResponse.model_validate(attendance)
 
+    except PermissionError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
     except ValueError as e:
         logger.error(f"Failed to update RSVP: {e}")
         capture_error(e)
@@ -395,6 +399,12 @@ async def check_event_conflicts(
 
     ARIA integration: Returns neutral warnings without revealing details.
     """
+    from app.services.event import _check_event_access
+
+    has_access, _, _ = await _check_event_access(db, case_id, current_user.id)
+    if not has_access:
+        # Otherwise anyone could probe another family's busy times.
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
     result = await EventService.check_event_conflicts(
         db=db,
         case_id=case_id,
@@ -717,6 +727,8 @@ async def get_child_upcoming_events(
             ScheduleEvent.family_file_id == family_file_id,
             ScheduleEvent.end_time >= now,
             ScheduleEvent.status == "scheduled",
+            # A parent's private event stays private, even if a child is tagged.
+            ScheduleEvent.visibility == "co_parent",
             # Narrow in SQL so a sibling's events can't use up the limit;
             # the exact match is checked below.
             or_(

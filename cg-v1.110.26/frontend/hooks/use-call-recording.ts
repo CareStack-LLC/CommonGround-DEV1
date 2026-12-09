@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
+import { getAccessToken } from '@/lib/api';
 
 /**
  * Client-side call recording hook
@@ -165,7 +166,7 @@ export function useCallRecording({
               {
                 method: 'POST',
                 headers: {
-                  'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+                  'Authorization': `Bearer ${getAccessToken()}`,
                 },
                 body: formData,
               }

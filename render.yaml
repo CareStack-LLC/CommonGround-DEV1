@@ -13,6 +13,10 @@ services:
     # start.sh runs migrations with retries and exits non-zero on failure.
     # Workers/crons below override dockerCommand and never run migrations.
     dockerCommand: /app/start.sh
+    # NOTE: a free web service sleeps after 15 min without traffic, and the
+    # in-process APScheduler (handoff reminders, exchange auto-close, email
+    # outbox, call watchdogs, nightly roller/retention) sleeps with it. Use a
+    # paid instance for the beta.
     plan: free
     healthCheckPath: /health
     envVars:
@@ -36,8 +40,10 @@ services:
         sync: false
       - key: ARIA_ANTHROPIC_API_KEY
         sync: false
+      # Production runs ARIA 3 (owner decision 2026-12-04; set on the live
+      # service). "false" here would switch it back off on a Blueprint sync.
       - key: ARIA3_ENABLED
-        value: "false"
+        value: "true"
       - key: DEEPGRAM_API_KEY
         sync: false
       - key: STRIPE_SECRET_KEY

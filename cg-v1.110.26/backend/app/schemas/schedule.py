@@ -2,6 +2,7 @@
 
 from datetime import datetime, date
 from typing import Optional, List, Dict, Any
+from app.schemas._types import UTCDatetime
 from pydantic import BaseModel, Field
 
 from app.schemas._types import NaiveUTCDatetime
@@ -207,8 +208,8 @@ class ScheduleEventResponse(BaseModel):
     created_by: Optional[str] = None
     title: str  # Filtered for non-creators
     description: Optional[str] = None  # Filtered
-    start_time: datetime
-    end_time: datetime
+    start_time: UTCDatetime
+    end_time: UTCDatetime
     all_day: bool
     child_ids: List[str]
     location: Optional[str] = None  # Filtered based on location_shared
@@ -374,8 +375,8 @@ class ConflictCheckResponse(BaseModel):
 class BusyPeriod(BaseModel):
     """Neutral busy period for calendar display."""
 
-    start_time: datetime
-    end_time: datetime
+    start_time: UTCDatetime
+    end_time: UTCDatetime
     label: str = "Busy"
     color: str = "#94A3B8"  # Neutral gray
     type: str = "busy"
@@ -397,7 +398,7 @@ class CustodyExchangeInstanceForCalendar(BaseModel):
     exchange_id: str
     exchange_type: str  # pickup, dropoff, both
     title: str
-    scheduled_time: datetime
+    scheduled_time: UTCDatetime
     duration_minutes: int
     location: Optional[str] = None
     status: str

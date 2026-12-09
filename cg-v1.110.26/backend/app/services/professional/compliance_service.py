@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 from decimal import Decimal
 
-from sqlalchemy import select, func, and_
+from sqlalchemy import select, func, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.professional import CaseAssignment, AssignmentStatus

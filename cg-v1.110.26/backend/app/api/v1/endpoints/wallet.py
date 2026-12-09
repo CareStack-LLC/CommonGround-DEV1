@@ -381,6 +381,12 @@ async def pay_obligation(
         db, current_user, getattr(obligation_row, "family_file_id", None), "clearfund_payments"
     )
 
+    if data.payment_source in ("card", "ach") and not settings.STRIPE_SECRET_KEY:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Card payments aren't available right now. Please try again later.",
+        )
+
     # Get user's wallet if paying from wallet
     wallet = None
     if data.payment_source == "wallet":

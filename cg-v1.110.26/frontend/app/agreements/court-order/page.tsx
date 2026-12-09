@@ -369,7 +369,7 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
 
 function Shell({ children, familyFileId }: { children: React.ReactNode; familyFileId?: string }) {
   return (
-    <div className="min-h-screen bg-background pb-20 lg:pb-0">
+    <div className="min-h-screen bg-background pb-20">
       <Navigation />
       <main className="mx-auto max-w-2xl px-4 py-6 sm:py-8">
         <div className="mb-6 flex items-center gap-3">

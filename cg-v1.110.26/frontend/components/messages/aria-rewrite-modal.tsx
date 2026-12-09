@@ -42,6 +42,11 @@ export interface ARIARewritePayload {
      * message was flagged, no rewrite was generated, and the parent edits it.
      */
     rewrite_available?: boolean;
+    /**
+     * False when the original can't be sent as written (strict mode, or a
+     * threat-level message ARIA held for rewording). The server refuses it.
+     */
+    can_send_anyway?: boolean;
     /** Set with rewrite_available=false: the plan that adds rewrites. */
     upgrade?: { code: string; feature: string; required_plan: string } | null;
 }
@@ -571,7 +576,7 @@ export function ARIARewriteModal({
                     )}
 
                     {/* Send Original — Standard mode only */}
-                    {!isStrict && onSendOriginal && !editingRewrite && (
+                    {!isStrict && payload.can_send_anyway !== false && onSendOriginal && !editingRewrite && (
                         <Button
                             variant="ghost"
                             onClick={onSendOriginal}

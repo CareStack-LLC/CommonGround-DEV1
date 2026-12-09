@@ -317,7 +317,7 @@ function FamilyFilesContent() {
 export default function FamilyFilesPage() {
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background pb-20 lg:pb-0">
+      <div className="min-h-screen bg-background pb-20">
         <Navigation />
         <PageContainer background="transparent">
           <FamilyFilesContent />

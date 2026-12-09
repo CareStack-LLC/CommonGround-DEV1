@@ -530,6 +530,12 @@ class ARIAService:
         except Exception as e:
             logger.error(f"Failed to log ARIA event: {e}")
             capture_error(e, tags={"service": "aria", "operation": "log_event"})
+            # A failed INSERT leaves the transaction aborted; roll back so the
+            # caller's next statement (e.g. saving the message) still works.
+            try:
+                await db.rollback()
+            except Exception:
+                pass
 
     async def analyze_message_hybrid(
         self,

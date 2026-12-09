@@ -11,7 +11,8 @@ Fix #5: Automated follow-up
 from typing import Optional, List
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status, Body
+from app.core.auth_cookies import set_refresh_cookie
+from fastapi import APIRouter, Depends, HTTPException, Response, status, Body
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -70,7 +71,6 @@ class AcceptInvitationResponse(BaseModel):
     status: str  # "activated" or "magic_link_sent"
     message: str
     access_token: Optional[str] = None
-    refresh_token: Optional[str] = None
     user_id: Optional[str] = None
     family_file_id: Optional[str] = None
 
@@ -145,6 +145,7 @@ async def send_invitation(
 @router.post("/accept", response_model=AcceptInvitationResponse)
 async def accept_invitation(
     request: AcceptInvitationRequest,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -166,11 +167,13 @@ async def accept_invitation(
             family_file_id=invitation.family_file_id,
         )
 
+    # Refresh token only as the HttpOnly cookie, never in the body.
+    if refresh_token:
+        set_refresh_cookie(response, refresh_token)
     return AcceptInvitationResponse(
         status="activated",
         message="Invitation accepted. Welcome to CommonGround!",
         access_token=access_token,
-        refresh_token=refresh_token,
         user_id=user.id,
         family_file_id=invitation.family_file_id,
     )
@@ -179,6 +182,7 @@ async def accept_invitation(
 @router.post("/activate-magic-link", response_model=AcceptInvitationResponse)
 async def activate_magic_link(
     request: MagicLinkActivateRequest,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -193,11 +197,12 @@ async def activate_magic_link(
         supabase_user_id=request.supabase_user_id,
     )
 
+    if refresh_token:
+        set_refresh_cookie(response, refresh_token)
     return AcceptInvitationResponse(
         status="activated",
         message="Account created and invitation accepted!",
         access_token=access_token,
-        refresh_token=refresh_token,
         user_id=user.id,
         family_file_id=invitation.family_file_id,
     )

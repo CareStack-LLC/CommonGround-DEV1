@@ -1174,7 +1174,8 @@ export const messagesAPI = {
     const formData = new FormData();
     formData.append('file', file);
 
-    const token = localStorage.getItem('access_token');
+    // The access token lives in memory (not localStorage) since the auth hardening.
+    const token = getAccessToken();
     const response = await fetch(
       `${API_URL}/messages/${messageId}/attachments`,
       {
@@ -1531,7 +1532,7 @@ export const agreementsAPI = {
     const formData = new FormData();
     formData.append('file', file);
 
-    const token = localStorage.getItem('access_token');
+    const token = getAccessToken();
     const response = await fetch(
       `${API_URL}/agreements/${agreementId}/aria/upload`,
       {
@@ -2498,7 +2499,7 @@ export const exportsAPI = {
    */
   async download(exportId: string): Promise<Blob> {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1'}/exports/${exportId}/download`,
+      `${API_URL}/exports/${exportId}/download`,
       {
         headers: {
           Authorization: `Bearer ${getAuthToken()}`,
@@ -3577,7 +3578,7 @@ export const clearfundAPI = {
     });
     if (vendorName) params.append('vendor_name', vendorName);
 
-    const token = localStorage.getItem('access_token');
+    const token = getAccessToken();
     const response = await fetch(
       `${API_URL}/clearfund/obligations/${obligationId}/receipt/upload?${params.toString()}`,
       {
@@ -4097,9 +4098,8 @@ export const cubbieAPI = {
     const formData = new FormData();
     formData.append('file', file);
 
-    const token = localStorage.getItem('access_token');
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
-    const response = await fetch(`${apiUrl}/cubbie/items/${itemId}/photo/upload`, {
+    const token = getAccessToken();
+    const response = await fetch(`${API_URL}/cubbie/items/${itemId}/photo/upload`, {
       method: 'POST',
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -7777,7 +7777,7 @@ export const circleMessagesAPI = {
     const formData = new FormData();
     formData.append('file', file);
 
-    const token = localStorage.getItem('access_token');
+    const token = getAccessToken();
     const response = await fetch(
       `${API_URL}/circle-messages/upload-attachment`,
       {
@@ -7828,7 +7828,7 @@ export const circleMessagesAPI = {
     aria_accepted_rewrite?: boolean;
     intervention_action?: string;
   }): Promise<CircleMessageSendResult> {
-    const token = localStorage.getItem('access_token');
+    const token = getAccessToken();
     const response = await fetch(`${API_URL}/circle-messages/from-parent`, {
       method: 'POST',
       headers: {
@@ -8773,7 +8773,7 @@ export const professionalAPI = {
   async uploadHeadshot(file: File): Promise<ProfessionalProfile> {
     const formData = new FormData();
     formData.append('file', file);
-    const token = localStorage.getItem('access_token');
+    const token = getAccessToken();
     const response = await fetch(`${API_URL}/professional/profile/headshot`, {
       method: 'POST',
       headers: {
@@ -8917,7 +8917,7 @@ export const professionalAPI = {
   async uploadFirmLogo(firmId: string, file: File): Promise<Firm> {
     const formData = new FormData();
     formData.append('file', file);
-    const token = localStorage.getItem('access_token');
+    const token = getAccessToken();
     const response = await fetch(`${API_URL}/professional/firms/${firmId}/logo`, {
       method: 'POST',
       headers: {
@@ -8935,7 +8935,7 @@ export const professionalAPI = {
   async uploadFirmVideo(firmId: string, file: File): Promise<Firm> {
     const formData = new FormData();
     formData.append('file', file);
-    const token = localStorage.getItem('access_token');
+    const token = getAccessToken();
     const response = await fetch(`${API_URL}/professional/firms/${firmId}/video`, {
       method: 'POST',
       headers: {

@@ -175,7 +175,7 @@ function KidComsContent() {
   // Feature gate - show locked card if user doesn't have access
   if (!featureLoading && !hasAccess) {
     return (
-      <div className="min-h-screen bg-background pb-20 lg:pb-0">
+      <div className="min-h-screen bg-background pb-20">
         <Navigation />
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <LockedFeatureCard
@@ -251,7 +251,7 @@ function KidComsContent() {
 
   if (!familyFileId) {
     return (
-      <div className="min-h-screen bg-background pb-20 lg:pb-0">
+      <div className="min-h-screen bg-background pb-20">
         <Navigation />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="space-y-8">
@@ -332,7 +332,7 @@ function KidComsContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background pb-20 lg:pb-0">
+      <div className="min-h-screen bg-background pb-20">
         <Navigation />
         <div className="flex flex-col items-center justify-center py-20" role="status">
           <Loader2 className="h-10 w-10 text-[var(--portal-primary)] animate-spin" aria-hidden="true" />

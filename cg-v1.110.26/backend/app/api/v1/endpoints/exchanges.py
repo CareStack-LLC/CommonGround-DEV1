@@ -30,7 +30,9 @@ from app.schemas.custody_exchange import (
     ManualCustodyOverrideResponse,
     CustodyOverrideAcknowledgeRequest,
 )
-from app.services.custody_exchange import CustodyExchangeService
+from sqlalchemy import select, and_, or_
+
+from app.services.custody_exchange import CustodyExchangeService, ExchangeValidationError
 from app.services.geolocation import GeolocationService
 from app.services.activity import log_exchange_activity
 
@@ -38,6 +40,82 @@ from app.utils.sentry_helpers import capture_error
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+_GPS_FIELDS = (
+    "check_in_lat", "check_in_lng", "device_accuracy", "distance_meters", "in_geofence",
+)
+
+
+def _instance_response(instance, viewer_id: str, exchange_data: dict) -> CustodyExchangeInstanceResponse:
+    """Instance response for one viewer.
+
+    A parent sees their own GPS fix, but only the geofence result and
+    distance of the co-parent's: raw coordinates of the other parent are a
+    location-tracking risk in high-conflict families.
+    """
+    exchange = instance.exchange
+    data = {
+        "id": instance.id,
+        "exchange_id": instance.exchange_id,
+        "scheduled_time": instance.scheduled_time,
+        "status": instance.status,
+        "from_parent_checked_in": instance.from_parent_checked_in,
+        "from_parent_check_in_time": instance.from_parent_check_in_time,
+        "to_parent_checked_in": instance.to_parent_checked_in,
+        "to_parent_check_in_time": instance.to_parent_check_in_time,
+        "completed_at": instance.completed_at,
+        "notes": instance.notes,
+        "override_location": instance.override_location,
+        "override_time": instance.override_time,
+        "qr_confirmed_at": instance.qr_confirmed_at,
+        "handoff_outcome": instance.handoff_outcome,
+        "window_start": instance.window_start,
+        "window_end": instance.window_end,
+        "auto_closed": bool(instance.auto_closed),
+        "exchange": CustodyExchangeResponse(**exchange_data),
+        "created_at": instance.created_at,
+        "updated_at": instance.updated_at,
+    }
+    for side in ("from", "to"):
+        for field in _GPS_FIELDS:
+            data[f"{side}_parent_{field}"] = getattr(instance, f"{side}_parent_{field}")
+        own = getattr(exchange, f"{side}_parent_id", None)
+        if not own or str(own) != str(viewer_id):
+            data[f"{side}_parent_check_in_lat"] = None
+            data[f"{side}_parent_check_in_lng"] = None
+            data[f"{side}_parent_device_accuracy"] = None
+    return CustodyExchangeInstanceResponse(**data)
+
+
+async def _notify_new_exchange(db: AsyncSession, exchange, actor: User, other_parent_id) -> None:
+    """Tell the other parent a handoff or swap was put on the schedule.
+
+    Swaps from the "Request a swap" form are created directly (no approval
+    step with schedule v2 off), so this is how the other parent learns of
+    them outside the live calendar. Best-effort.
+    """
+    if not other_parent_id or not exchange.family_file_id:
+        return
+    try:
+        from app.services.custody_exchange import exchange_timezone
+        from app.services.notification_service import NotificationService
+        from datetime import timezone as _tz
+        from zoneinfo import ZoneInfo
+
+        tz = await exchange_timezone(db, exchange)
+        when = exchange.scheduled_time.replace(tzinfo=_tz.utc).astimezone(ZoneInfo(tz))
+        who = (actor.first_name or "").strip() or "Your co-parent"
+        kind = "a swap" if exchange.is_swap else ("recurring handoffs" if exchange.is_recurring else "a handoff")
+        reason = f" Reason: {exchange.swap_reason[:200]}" if exchange.is_swap and exchange.swap_reason else ""
+        await NotificationService().create(
+            db, user_id=other_parent_id, notification_type="agreement_change",
+            title="Swap scheduled" if exchange.is_swap else "Handoff scheduled",
+            body=f"{who} scheduled {kind} starting {when:%a %b %-d at %-I:%M %p}.{reason}",
+            action_url="/schedule", family_file_id=exchange.family_file_id,
+        )
+    except Exception as exc:
+        logger.warning("exchange notification failed: %s", exc)
 
 
 @router.post(
@@ -110,8 +188,11 @@ async def create_exchange(
             other_parent_id=other_parent_id
         )
 
+        await _notify_new_exchange(db, exchange, current_user, other_parent_id)
         return CustodyExchangeResponse(**filtered_data)
 
+    except ExchangeValidationError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except ValueError as e:
         logger.error(f"Failed to create exchange: {e}")
         capture_error(e)
@@ -254,23 +335,7 @@ async def get_upcoming_exchanges(
             other_parent_id=other_parent_id
         )
 
-        result.append(CustodyExchangeInstanceResponse(
-            id=instance.id,
-            exchange_id=instance.exchange_id,
-            scheduled_time=instance.scheduled_time,
-            status=instance.status,
-            from_parent_checked_in=instance.from_parent_checked_in,
-            from_parent_check_in_time=instance.from_parent_check_in_time,
-            to_parent_checked_in=instance.to_parent_checked_in,
-            to_parent_check_in_time=instance.to_parent_check_in_time,
-            completed_at=instance.completed_at,
-            notes=instance.notes,
-            override_location=instance.override_location,
-            override_time=instance.override_time,
-            exchange=CustodyExchangeResponse(**exchange_data),
-            created_at=instance.created_at,
-            updated_at=instance.updated_at,
-        ))
+        result.append(_instance_response(instance, current_user.id, exchange_data))
 
     return result
 
@@ -332,39 +397,7 @@ async def get_exchange_history(
             other_parent_id=other_parent_id
         )
 
-        result.append(CustodyExchangeInstanceResponse(
-            id=instance.id,
-            exchange_id=instance.exchange_id,
-            scheduled_time=instance.scheduled_time,
-            status=instance.status,
-            from_parent_checked_in=instance.from_parent_checked_in,
-            from_parent_check_in_time=instance.from_parent_check_in_time,
-            to_parent_checked_in=instance.to_parent_checked_in,
-            to_parent_check_in_time=instance.to_parent_check_in_time,
-            completed_at=instance.completed_at,
-            notes=instance.notes,
-            override_location=instance.override_location,
-            override_time=instance.override_time,
-            # Silent Handoff GPS data
-            from_parent_check_in_lat=instance.from_parent_check_in_lat,
-            from_parent_check_in_lng=instance.from_parent_check_in_lng,
-            from_parent_device_accuracy=instance.from_parent_device_accuracy,
-            from_parent_distance_meters=instance.from_parent_distance_meters,
-            from_parent_in_geofence=instance.from_parent_in_geofence,
-            to_parent_check_in_lat=instance.to_parent_check_in_lat,
-            to_parent_check_in_lng=instance.to_parent_check_in_lng,
-            to_parent_device_accuracy=instance.to_parent_device_accuracy,
-            to_parent_distance_meters=instance.to_parent_distance_meters,
-            to_parent_in_geofence=instance.to_parent_in_geofence,
-            qr_confirmed_at=instance.qr_confirmed_at,
-            handoff_outcome=instance.handoff_outcome,
-            window_start=instance.window_start,
-            window_end=instance.window_end,
-            auto_closed=instance.auto_closed,
-            exchange=CustodyExchangeResponse(**exchange_data),
-            created_at=instance.created_at,
-            updated_at=instance.updated_at,
-        ))
+        result.append(_instance_response(instance, current_user.id, exchange_data))
 
     return result
 
@@ -385,12 +418,15 @@ async def update_exchange(
 
     updates = exchange_data.model_dump(exclude_unset=True)
 
-    exchange = await CustodyExchangeService.update_exchange(
-        db=db,
-        exchange_id=exchange_id,
-        user_id=current_user.id,
-        **updates
-    )
+    try:
+        exchange = await CustodyExchangeService.update_exchange(
+            db=db,
+            exchange_id=exchange_id,
+            user_id=current_user.id,
+            **updates
+        )
+    except ExchangeValidationError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     if not exchange:
         raise HTTPException(
@@ -479,23 +515,7 @@ async def check_in(
         other_parent_id=other_parent_id
     )
 
-    return CustodyExchangeInstanceResponse(
-        id=instance.id,
-        exchange_id=instance.exchange_id,
-        scheduled_time=instance.scheduled_time,
-        status=instance.status,
-        from_parent_checked_in=instance.from_parent_checked_in,
-        from_parent_check_in_time=instance.from_parent_check_in_time,
-        to_parent_checked_in=instance.to_parent_checked_in,
-        to_parent_check_in_time=instance.to_parent_check_in_time,
-        completed_at=instance.completed_at,
-        notes=instance.notes,
-        override_location=instance.override_location,
-        override_time=instance.override_time,
-        exchange=CustodyExchangeResponse(**exchange_data),
-        created_at=instance.created_at,
-        updated_at=instance.updated_at,
-    )
+    return _instance_response(instance, current_user.id, exchange_data)
 
 
 @router.post(
@@ -539,23 +559,7 @@ async def cancel_instance(
         other_parent_id=other_parent_id
     )
 
-    return CustodyExchangeInstanceResponse(
-        id=instance.id,
-        exchange_id=instance.exchange_id,
-        scheduled_time=instance.scheduled_time,
-        status=instance.status,
-        from_parent_checked_in=instance.from_parent_checked_in,
-        from_parent_check_in_time=instance.from_parent_check_in_time,
-        to_parent_checked_in=instance.to_parent_checked_in,
-        to_parent_check_in_time=instance.to_parent_check_in_time,
-        completed_at=instance.completed_at,
-        notes=instance.notes,
-        override_location=instance.override_location,
-        override_time=instance.override_time,
-        exchange=CustodyExchangeResponse(**exchange_data),
-        created_at=instance.created_at,
-        updated_at=instance.updated_at,
-    )
+    return _instance_response(instance, current_user.id, exchange_data)
 
 
 @router.delete(
@@ -655,39 +659,7 @@ async def check_in_with_gps(
         other_parent_id=other_parent_id
     )
 
-    return CustodyExchangeInstanceResponse(
-        id=instance.id,
-        exchange_id=instance.exchange_id,
-        scheduled_time=instance.scheduled_time,
-        status=instance.status,
-        from_parent_checked_in=instance.from_parent_checked_in,
-        from_parent_check_in_time=instance.from_parent_check_in_time,
-        to_parent_checked_in=instance.to_parent_checked_in,
-        to_parent_check_in_time=instance.to_parent_check_in_time,
-        completed_at=instance.completed_at,
-        notes=instance.notes,
-        override_location=instance.override_location,
-        override_time=instance.override_time,
-        # Silent Handoff GPS data
-        from_parent_check_in_lat=instance.from_parent_check_in_lat,
-        from_parent_check_in_lng=instance.from_parent_check_in_lng,
-        from_parent_device_accuracy=instance.from_parent_device_accuracy,
-        from_parent_distance_meters=instance.from_parent_distance_meters,
-        from_parent_in_geofence=instance.from_parent_in_geofence,
-        to_parent_check_in_lat=instance.to_parent_check_in_lat,
-        to_parent_check_in_lng=instance.to_parent_check_in_lng,
-        to_parent_device_accuracy=instance.to_parent_device_accuracy,
-        to_parent_distance_meters=instance.to_parent_distance_meters,
-        to_parent_in_geofence=instance.to_parent_in_geofence,
-        qr_confirmed_at=instance.qr_confirmed_at,
-        handoff_outcome=instance.handoff_outcome,
-        window_start=instance.window_start,
-        window_end=instance.window_end,
-        auto_closed=instance.auto_closed,
-        exchange=CustodyExchangeResponse(**exchange_data),
-        created_at=instance.created_at,
-        updated_at=instance.updated_at,
-    )
+    return _instance_response(instance, current_user.id, exchange_data)
 
 
 @router.get(
@@ -711,7 +683,9 @@ async def get_window_status(
         instance_id=instance_id
     )
 
-    if not instance:
+    from app.services.custody_exchange import _is_exchange_parent
+
+    if not instance or not await _is_exchange_parent(db, instance.exchange, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Exchange instance not found"
@@ -720,12 +694,14 @@ async def get_window_status(
     exchange = instance.exchange
     now = datetime.utcnow()
 
-    # Calculate window
-    window_start, window_end = CustodyExchangeService.calculate_exchange_window(
-        instance.scheduled_time,
-        exchange.check_in_window_before_minutes,
-        exchange.check_in_window_after_minutes
-    )
+    # The instance's stored window is what enforcement and auto-close use.
+    if instance.window_start and instance.window_end:
+        window_start, window_end = instance.window_start, instance.window_end
+    else:
+        window_start, window_end = CustodyExchangeService.calculate_exchange_window(
+            instance.scheduled_time,
+            *CustodyExchangeService._window_minutes(exchange),
+        )
 
     is_within = window_start <= now <= window_end
     is_before = now < window_start
@@ -860,8 +836,13 @@ async def get_swap_count(
     Returns total swaps and per-parent breakdown.
     Only counts exchanges where is_swap=True.
     """
-    from sqlalchemy import func
+    from sqlalchemy import and_, func, or_, select
     from app.models.custody_exchange import CustodyExchange
+    from app.services.access_control import check_case_or_family_file_access
+
+    access = await check_case_or_family_file_access(db, case_id, current_user.id)
+    if not access.has_access:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Case not found or no access")
 
     # Build base query
     query = select(

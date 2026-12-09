@@ -27,6 +27,89 @@ from app.utils.timezone import strip_tz
 from app.services.access_control import check_case_or_family_file_access
 
 
+DEFAULT_EXCHANGE_TZ = "America/Los_Angeles"
+
+
+def recurrence_occurrences(
+    anchor_utc: datetime,
+    pattern: Optional[str],
+    recurrence_days: Optional[List[int]],
+    exceptions: Optional[List[str]],
+    tz_name: str,
+    start_utc: datetime,
+    end_utc: datetime,
+) -> List[datetime]:
+    """Naive-UTC times of a recurring exchange within [start_utc, end_utc].
+
+    Recurrence is evaluated in the family's LOCAL time: `recurrence_days`
+    (0=Sun..6=Sat) are the weekdays the parent picked on their calendar, the
+    time of day is the anchor's local wall-clock time (so a 6 PM handoff stays
+    6 PM across DST), and `exceptions` are local ISO dates. Evaluating this in
+    UTC put evening handoffs on the wrong weekday for US families and shifted
+    them an hour at every DST change.
+
+    Patterns: weekly / custom (the listed weekdays, or the anchor's weekday),
+    biweekly (those weekdays in every other week counted from the anchor),
+    monthly (the anchor's day of the month).
+    """
+    from datetime import timezone as _tz
+    from zoneinfo import ZoneInfo
+
+    try:
+        zone = ZoneInfo(tz_name or DEFAULT_EXCHANGE_TZ)
+    except Exception:
+        zone = ZoneInfo(DEFAULT_EXCHANGE_TZ)
+
+    def to_local(dt: datetime) -> datetime:
+        return dt.replace(tzinfo=_tz.utc).astimezone(zone).replace(tzinfo=None)
+
+    anchor_local = to_local(anchor_utc)
+    anchor_day, wall = anchor_local.date(), anchor_local.time().replace(second=0, microsecond=0)
+    pattern = (pattern or "weekly").lower()
+    if recurrence_days:
+        allowed = {(d - 1) % 7 for d in recurrence_days}  # Sun=0 -> Python Mon=0
+    elif pattern == "custom":
+        return []
+    else:
+        allowed = {anchor_day.weekday()}
+    skip = {str(e)[:10] for e in (exceptions or [])}
+
+    out: List[datetime] = []
+    day = max(anchor_day, to_local(start_utc).date())
+    last = to_local(end_utc).date()
+    while day <= last:
+        if pattern == "monthly":
+            match = day.day == anchor_day.day
+        elif pattern == "biweekly":
+            match = day.weekday() in allowed and ((day - anchor_day).days // 7) % 2 == 0
+        else:
+            match = day.weekday() in allowed
+        if match and day.isoformat() not in skip:
+            at = datetime.combine(day, wall).replace(tzinfo=zone).astimezone(_tz.utc).replace(tzinfo=None)
+            if start_utc <= at <= end_utc and at >= anchor_utc:
+                out.append(at)
+        day += timedelta(days=1)
+    return out
+
+
+async def exchange_timezone(db: AsyncSession, exchange: CustodyExchange) -> str:
+    """The family's timezone for an exchange (family file, else creator's profile)."""
+    if exchange.family_file_id:
+        fam = (
+            await db.execute(select(FamilyFile).where(FamilyFile.id == exchange.family_file_id))
+        ).scalar_one_or_none()
+        if fam is not None:
+            from app.services.schedule_engine.sync import resolve_family_timezone
+
+            return await resolve_family_timezone(db, fam)
+    from app.models.user import UserProfile
+
+    tz = (
+        await db.execute(select(UserProfile.timezone).where(UserProfile.user_id == exchange.created_by))
+    ).scalar_one_or_none()
+    return tz or DEFAULT_EXCHANGE_TZ
+
+
 class CheckInNotAllowed(Exception):
     """Raised when a check-in is outside its window (checkin_enforcement flag)."""
 
@@ -55,6 +138,85 @@ async def _enforce_check_in_window(db: AsyncSession, exchange, instance, now: da
     if now > instance.window_end or instance.status in ("completed", "missed", "cancelled"):
         raise CheckInNotAllowed("This handoff's check-in window has closed.")
     return True
+
+
+def _check_in_side(exchange, instance, user_id: str) -> str:
+    """'from' or 'to': the slot this user's check-in fills.
+
+    Refuses a second check-in by the same parent (it would overwrite the
+    court-evidence time and GPS fix) and any check-in on a finished or
+    cancelled handoff, whatever the feature flags say.
+    """
+    if instance.status in ("completed", "cancelled"):
+        raise CheckInNotAllowed(f"This handoff is already {instance.status}.")
+    if exchange.from_parent_id and str(user_id) == str(exchange.from_parent_id):
+        side = "from"
+    elif exchange.to_parent_id and str(user_id) == str(exchange.to_parent_id):
+        side = "to"
+    elif not exchange.from_parent_id and not exchange.to_parent_id:
+        # Legacy case-based exchange with no assigned parents: first free slot.
+        side = "from" if not instance.from_parent_checked_in else "to"
+    else:
+        raise CheckInNotAllowed("You aren't one of the parents on this handoff.")
+    if getattr(instance, f"{side}_parent_checked_in"):
+        raise CheckInNotAllowed("You've already checked in for this handoff.")
+    return side
+
+
+async def _complete_if_both_checked_in(
+    db: AsyncSession, exchange, instance, user_id: str, enforcing: bool, now: datetime
+) -> None:
+    """Promote to completed once both parents checked in, and move custody.
+
+    Shared by the manual and GPS check-in paths so both flip the children's
+    current custody (the GPS path used to skip it, leaving the dashboard on
+    the old parent).
+    """
+    if not (instance.from_parent_checked_in and instance.to_parent_checked_in):
+        return
+    try:
+        CustodyExchangeService._guard_completion(instance, exchange)
+    except ValueError as exc:
+        raise CheckInNotAllowed(
+            "This handoff can't be completed: it doesn't name both parents."
+        ) from exc
+    instance.status = "completed"
+    instance.handoff_outcome = "completed"
+    if enforcing and _has_unverified_side(exchange, instance):
+        instance.handoff_outcome = "completed_unverified"
+    instance.completed_at = now
+
+    await CustodyTimeService.update_custody_from_exchange(db, instance)
+
+    from app.models.child import Child
+
+    exchange_child_ids = exchange.child_ids if isinstance(exchange.child_ids, list) else (
+        [exchange.child_ids] if exchange.child_ids else []
+    )
+    query = select(Child).where(Child.is_active == True)  # noqa: E712
+    if exchange_child_ids:
+        query = query.where(Child.id.in_(exchange_child_ids))
+    else:
+        # Legacy exchanges without child_ids: the family's children.
+        query = query.where(Child.family_file_id == exchange.family_file_id)
+    if exchange.family_file_id:
+        query = query.where(Child.family_file_id == exchange.family_file_id)
+    for child in (await db.execute(query)).scalars().all():
+        receiver = receiving_parent_for_child(exchange, child.id)
+        if receiver:
+            child.current_custody_parent_id = receiver
+            child.custody_override_at = now
+            child.custody_override_by = user_id  # who completed the exchange
+
+
+def _has_unverified_side(exchange, instance) -> bool:
+    """With enforcement on and a geofence set, a check-in not proven inside it
+    (off-site GPS or no GPS at all) is unverified."""
+    if exchange.location_lat is None or exchange.location_lng is None:
+        return "gps_unverified" in (
+            instance.from_parent_check_in_source, instance.to_parent_check_in_source
+        )
+    return not (instance.from_parent_in_geofence is True and instance.to_parent_in_geofence is True)
 
 
 async def _is_exchange_parent(db: AsyncSession, exchange, user_id: str) -> bool:
@@ -91,6 +253,169 @@ async def _is_exchange_parent(db: AsyncSession, exchange, user_id: str) -> bool:
             return True
 
     return False
+
+
+class ExchangeValidationError(ValueError):
+    """A create/update names a parent or child outside the family (400)."""
+
+
+async def _family_scope(db: AsyncSession, family_file_id: str) -> Tuple[set, set]:
+    """(parent ids, child ids) of a family file."""
+    from app.models.child import Child
+
+    ff = (
+        await db.execute(select(FamilyFile).where(FamilyFile.id == family_file_id))
+    ).scalar_one_or_none()
+    parents = {str(p) for p in (ff.parent_a_id, ff.parent_b_id) if p} if ff else set()
+    kids = (
+        await db.execute(select(Child.id).where(Child.family_file_id == family_file_id))
+    ).scalars().all()
+    return parents, {str(k) for k in kids}
+
+
+async def _validate_family_refs(
+    db: AsyncSession,
+    family_file_id: Optional[str],
+    parent_ids: List[Optional[str]],
+    child_ids: List[str],
+) -> None:
+    """Parents and children on an exchange must belong to its family file.
+
+    Completing an exchange writes custody onto every listed child, so a
+    foreign child id would let one family flip another family's custody.
+    """
+    set_parents = [str(p) for p in parent_ids if p]
+    if len(set_parents) == 2 and set_parents[0] == set_parents[1]:
+        raise ExchangeValidationError("A handoff needs two different parents.")
+    if not family_file_id:
+        return
+    parents, kids = await _family_scope(db, family_file_id)
+    for pid in parent_ids:
+        if pid and str(pid) not in parents:
+            raise ExchangeValidationError("Both parents on a handoff must be parents in this family.")
+    for cid in child_ids or []:
+        if str(cid) not in kids:
+            raise ExchangeValidationError("Every child on a handoff must belong to this family.")
+
+
+async def _ensure_exchange_parents(db: AsyncSession, exchange) -> None:
+    """Fill a family-file exchange's from/to parent when the client left them out.
+
+    The web form never sends them, and without both an exchange can never
+    complete (_guard_completion) nor send reminders. The creator's
+    exchange_type says the direction: "pickup" = the creator receives the
+    children, "dropoff" (and "both") = the creator hands them over.
+    """
+    if (exchange.from_parent_id and exchange.to_parent_id) or not exchange.family_file_id:
+        return
+    ff = (
+        await db.execute(select(FamilyFile).where(FamilyFile.id == exchange.family_file_id))
+    ).scalar_one_or_none()
+    if not ff or not ff.parent_a_id or not ff.parent_b_id:
+        return
+    creator = str(exchange.created_by)
+    if creator not in (str(ff.parent_a_id), str(ff.parent_b_id)):
+        return
+    other = str(ff.parent_b_id) if creator == str(ff.parent_a_id) else str(ff.parent_a_id)
+    if exchange.from_parent_id and not exchange.to_parent_id:
+        exchange.to_parent_id = other if str(exchange.from_parent_id) == creator else creator
+    elif exchange.to_parent_id and not exchange.from_parent_id:
+        exchange.from_parent_id = other if str(exchange.to_parent_id) == creator else creator
+    elif exchange.exchange_type == "pickup":
+        exchange.from_parent_id, exchange.to_parent_id = other, creator
+    else:
+        exchange.from_parent_id, exchange.to_parent_id = creator, other
+
+
+def receiving_parent_for_child(exchange, child_id: str) -> Optional[str]:
+    """Who has the child after this exchange completes.
+
+    For a two-way ("both") exchange the creator picks up pickup_child_ids and
+    hands over dropoff_child_ids; otherwise every child goes to to_parent.
+    """
+    if exchange.exchange_type == "both" and exchange.from_parent_id and exchange.to_parent_id:
+        creator = str(exchange.created_by)
+        other = (
+            str(exchange.to_parent_id) if creator == str(exchange.from_parent_id)
+            else str(exchange.from_parent_id)
+        )
+        if str(child_id) in [str(c) for c in (exchange.pickup_child_ids or [])]:
+            return creator
+        if str(child_id) in [str(c) for c in (exchange.dropoff_child_ids or [])]:
+            return other
+    return exchange.to_parent_id
+
+
+async def _family_timezone(db: AsyncSession, exchange) -> str:
+    """IANA timezone recurring exchange times are expressed in."""
+    if exchange.family_file_id:
+        ff = (
+            await db.execute(select(FamilyFile).where(FamilyFile.id == exchange.family_file_id))
+        ).scalar_one_or_none()
+        if ff:
+            from app.services.schedule_engine.sync import resolve_family_timezone
+
+            return await resolve_family_timezone(db, ff)
+    return "America/Los_Angeles"
+
+
+def _local_occurrences(exchange, start_utc: datetime, end_utc: datetime, tz_name: str) -> List[datetime]:
+    """Naive-UTC times of a recurring exchange in [start_utc, end_utc].
+
+    The pattern is evaluated in the family's local time: a "Friday 5 PM"
+    exchange stays Friday 5 PM local across DST changes (its UTC time moves),
+    and recurrence_days (0=Sun..6=Sat) are local weekdays, not UTC ones.
+    """
+    from zoneinfo import ZoneInfo
+
+    tz = ZoneInfo(tz_name)
+    utc = ZoneInfo("UTC")
+
+    def to_local(dt: datetime) -> datetime:
+        return dt.replace(tzinfo=utc).astimezone(tz)
+
+    anchor = to_local(exchange.scheduled_time)
+    days = [(d - 1) % 7 for d in (exchange.recurrence_days or [])]  # Sun=0 -> Python Mon=0
+    out: List[datetime] = []
+    day = to_local(start_utc).date()
+    last = to_local(end_utc).date()
+    while day <= last:
+        pattern = exchange.recurrence_pattern
+        if pattern == "weekly":
+            hit = day.weekday() in days if days else day.weekday() == anchor.weekday()
+        elif pattern == "biweekly":
+            diff = (day - anchor.date()).days
+            hit = diff >= 0 and diff % 14 == 0
+        elif pattern == "monthly":
+            hit = day.day == anchor.day
+        elif pattern == "custom":
+            hit = bool(days) and day.weekday() in days
+        else:
+            hit = False
+        if hit and not (exchange.recurrence_exceptions and day.isoformat() in exchange.recurrence_exceptions):
+            local = datetime(day.year, day.month, day.day, anchor.hour, anchor.minute, tzinfo=tz)
+            when = local.astimezone(utc).replace(tzinfo=None)
+            if start_utc <= when <= end_utc:
+                out.append(when)
+        day += timedelta(days=1)
+    return out
+
+
+def _recurrence_end(exchange, horizon: datetime, tz_name: str) -> datetime:
+    """Generation horizon capped by recurrence_end_date.
+
+    A date-only end (the web form sends midnight UTC) means "through that
+    calendar day" in the family's timezone.
+    """
+    end = exchange.recurrence_end_date
+    if not end:
+        return horizon
+    if (end.hour, end.minute, end.second) == (0, 0, 0):
+        from zoneinfo import ZoneInfo
+
+        local_eod = datetime(end.year, end.month, end.day, 23, 59, 59, tzinfo=ZoneInfo(tz_name))
+        end = local_eod.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+    return min(horizon, end)
 
 
 async def _check_case_or_family_file_access(
@@ -229,6 +554,17 @@ class CustodyExchangeService:
         actual_case_id = None if is_family_file else effective_id
         actual_family_file_id = case_id if is_family_file else None
 
+        # The handoff's parents must be this family's parents: custody days
+        # are credited to to_parent_id, so any other id corrupts the record.
+        if is_family_file:
+            fam = (
+                await db.execute(select(FamilyFile).where(FamilyFile.id == case_id))
+            ).scalar_one_or_none()
+            members = {fam.parent_a_id, fam.parent_b_id} - {None} if fam else set()
+            for pid in (from_parent_id, to_parent_id):
+                if pid and pid not in members:
+                    raise ExchangeValidationError("from/to parent must be a parent in this family file")
+
         # Generate title if not provided
         if not title:
             type_label = {
@@ -297,6 +633,11 @@ class CustodyExchangeService:
             swap_reason=swap_reason,
         )
 
+        await _validate_family_refs(
+            db, actual_family_file_id, [from_parent_id, to_parent_id], combined_child_ids
+        )
+        await _ensure_exchange_parents(db, exchange)
+
         db.add(exchange)
         await db.flush()
 
@@ -349,9 +690,6 @@ class CustodyExchangeService:
         instances = []
         end_date = start_date + timedelta(weeks=weeks_ahead)
 
-        if exchange.recurrence_end_date:
-            end_date = min(end_date, exchange.recurrence_end_date)
-
         # Court-ready custody tracking: window_start/window_end MUST be set at
         # creation. auto_close_expired_windows selects on `window_end < now`,
         # and rows with a NULL window_end are invisible to it forever — a
@@ -372,71 +710,24 @@ class CustodyExchangeService:
             db.add(instance)
             instances.append(instance)
         else:
-            # Recurring exchange - generate based on pattern
-            current_date = start_date
-
-            while current_date <= end_date:
-                # Check if this day matches the recurrence pattern
-                should_create = False
-
-                if exchange.recurrence_pattern == "weekly":
-                    # Check if day of week matches
-                    if exchange.recurrence_days:
-                        if current_date.weekday() in [
-                            (d - 1) % 7 for d in exchange.recurrence_days
-                        ]:  # Convert Sun=0 to Python's Mon=0
-                            should_create = True
-                    else:
-                        # Same day each week
-                        if current_date.weekday() == exchange.scheduled_time.weekday():
-                            should_create = True
-
-                elif exchange.recurrence_pattern == "biweekly":
-                    # Every two weeks on the same day
-                    days_diff = (current_date - exchange.scheduled_time).days
-                    if days_diff >= 0 and days_diff % 14 == 0:
-                        should_create = True
-
-                elif exchange.recurrence_pattern == "monthly":
-                    # Same day of month
-                    if current_date.day == exchange.scheduled_time.day:
-                        should_create = True
-
-                elif exchange.recurrence_pattern == "custom":
-                    # Use recurrence_days as specific days
-                    if exchange.recurrence_days and current_date.weekday() in [
-                        (d - 1) % 7 for d in exchange.recurrence_days
-                    ]:
-                        should_create = True
-
-                if should_create:
-                    # Create instance at the scheduled time on this day
-                    instance_time = current_date.replace(
-                        hour=exchange.scheduled_time.hour,
-                        minute=exchange.scheduled_time.minute,
-                        second=0,
-                        microsecond=0
-                    )
-
-                    # Check for exceptions
-                    if exchange.recurrence_exceptions:
-                        date_str = current_date.strftime("%Y-%m-%d")
-                        if date_str in exchange.recurrence_exceptions:
-                            current_date += timedelta(days=1)
-                            continue
-
-                    instance = CustodyExchangeInstance(
-                        id=str(uuid.uuid4()),
-                        exchange_id=exchange.id,
-                        scheduled_time=instance_time,
-                        status="scheduled",
-                        window_start=instance_time - timedelta(minutes=w_before),
-                        window_end=instance_time + timedelta(minutes=w_after),
-                    )
-                    db.add(instance)
-                    instances.append(instance)
-
-                current_date += timedelta(days=1)
+            # Recurring: evaluate the pattern in the family's local time so
+            # instances keep their local weekday and time across DST.
+            tz_name = await exchange_timezone(db, exchange)
+            for instance_time in recurrence_occurrences(
+                exchange.scheduled_time, exchange.recurrence_pattern, exchange.recurrence_days,
+                exchange.recurrence_exceptions, tz_name, start_date,
+                _recurrence_end(exchange, end_date, tz_name),
+            ):
+                instance = CustodyExchangeInstance(
+                    id=str(uuid.uuid4()),
+                    exchange_id=exchange.id,
+                    scheduled_time=instance_time,
+                    status="scheduled",
+                    window_start=instance_time - timedelta(minutes=w_before),
+                    window_end=instance_time + timedelta(minutes=w_after),
+                )
+                db.add(instance)
+                instances.append(instance)
 
         await db.flush()
         return instances
@@ -447,6 +738,74 @@ class CustodyExchangeService:
         before = exchange.check_in_window_before_minutes
         after = exchange.check_in_window_after_minutes
         return (30 if before is None else before, 30 if after is None else after)
+
+    @staticmethod
+    async def _reschedule_open_instances(db: AsyncSession, exchange: CustodyExchange) -> None:
+        """After an edit to time/recurrence/window, rebuild the untouched instances.
+
+        Instances are what check-in, reminders and auto-close read, so an edit
+        that only changed the series left the old time in force. Instances
+        with any check-in, a final status, or cubbie items are history and stay.
+        """
+        from app.models.cubbie import CubbieExchangeItem
+
+        now = datetime.utcnow()
+        with_items = set(
+            (
+                await db.execute(
+                    select(CubbieExchangeItem.exchange_id).where(
+                        CubbieExchangeItem.exchange_id.in_([i.id for i in exchange.instances])
+                    )
+                )
+            ).scalars().all()
+        ) if exchange.instances else set()
+
+        keep = []
+        for inst in list(exchange.instances):
+            untouched = (
+                inst.status == "scheduled"
+                and not inst.from_parent_checked_in
+                and not inst.to_parent_checked_in
+                and inst.id not in with_items
+                and (inst.scheduled_time > now or not exchange.is_recurring)
+            )
+            if untouched:
+                exchange.instances.remove(inst)  # delete-orphan
+            else:
+                keep.append(inst)
+        await db.flush()
+
+        if not exchange.is_recurring:
+            if not keep:
+                await CustodyExchangeService._generate_instances(
+                    db, exchange, start_date=exchange.scheduled_time
+                )
+            return
+
+        # Recurring: regenerate from now, skipping local days already kept.
+        from zoneinfo import ZoneInfo
+
+        tz_name = await _family_timezone(db, exchange)
+        tz, utc = ZoneInfo(tz_name), ZoneInfo("UTC")
+        kept_days = {
+            i.scheduled_time.replace(tzinfo=utc).astimezone(tz).date() for i in keep if i.scheduled_time
+        }
+        start = max(now, exchange.scheduled_time)
+        w_before, w_after = CustodyExchangeService._window_minutes(exchange)
+        for when in _local_occurrences(
+            exchange, start, _recurrence_end(exchange, start + timedelta(weeks=8), tz_name), tz_name
+        ):
+            if when.replace(tzinfo=utc).astimezone(tz).date() in kept_days:
+                continue
+            db.add(CustodyExchangeInstance(
+                id=str(uuid.uuid4()),
+                exchange_id=exchange.id,
+                scheduled_time=when,
+                status="scheduled",
+                window_start=when - timedelta(minutes=w_before),
+                window_end=when + timedelta(minutes=w_after),
+            ))
+        await db.flush()
 
     @staticmethod
     async def regenerate_future_instances(
@@ -498,71 +857,35 @@ class CustodyExchangeService:
         results = []
 
         for exchange in exchanges:
-            # Get existing scheduled instance times
-            existing_times = set()
-            for inst in exchange.instances:
-                if inst.scheduled_time:
-                    existing_times.add(inst.scheduled_time.date())
-
-            # Generate new instances for dates that don't exist
+            # Generate new instances for local dates that don't exist yet
+            # (same local-time rules as _generate_instances), so re-running
+            # never duplicates even if the exchange's time was edited.
+            tz_name = await exchange_timezone(db, exchange)
+            from zoneinfo import ZoneInfo
+            local_dates = {
+                t.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo(tz_name)).date()
+                for t in (i.scheduled_time for i in exchange.instances) if t
+            }
             new_instances = []
-            current_date = now.replace(hour=0, minute=0, second=0, microsecond=0)
-
-            while current_date <= end_date:
-                should_create = False
-
-                if exchange.recurrence_pattern == "weekly":
-                    if exchange.recurrence_days:
-                        if current_date.weekday() in [
-                            (d - 1) % 7 for d in exchange.recurrence_days
-                        ]:
-                            should_create = True
-                    else:
-                        if current_date.weekday() == exchange.scheduled_time.weekday():
-                            should_create = True
-                elif exchange.recurrence_pattern == "biweekly":
-                    days_diff = (current_date - exchange.scheduled_time.replace(
-                        hour=0, minute=0, second=0, microsecond=0
-                    )).days
-                    if days_diff >= 0 and days_diff % 14 == 0:
-                        should_create = True
-                elif exchange.recurrence_pattern == "monthly":
-                    if current_date.day == exchange.scheduled_time.day:
-                        should_create = True
-                elif exchange.recurrence_pattern == "custom":
-                    if exchange.recurrence_days and current_date.weekday() in [
-                        (d - 1) % 7 for d in exchange.recurrence_days
-                    ]:
-                        should_create = True
-
-                if should_create and current_date.date() not in existing_times:
-                    # Check for exceptions
-                    if exchange.recurrence_exceptions:
-                        date_str = current_date.strftime("%Y-%m-%d")
-                        if date_str in exchange.recurrence_exceptions:
-                            current_date += timedelta(days=1)
-                            continue
-
-                    instance_time = current_date.replace(
-                        hour=exchange.scheduled_time.hour,
-                        minute=exchange.scheduled_time.minute,
-                        second=0,
-                        microsecond=0
-                    )
-
-                    w_before, w_after = CustodyExchangeService._window_minutes(exchange)
-                    instance = CustodyExchangeInstance(
-                        id=str(uuid.uuid4()),
-                        exchange_id=exchange.id,
-                        scheduled_time=instance_time,
-                        status="scheduled",
-                        window_start=instance_time - timedelta(minutes=w_before),
-                        window_end=instance_time + timedelta(minutes=w_after),
-                    )
-                    db.add(instance)
-                    new_instances.append(instance)
-
-                current_date += timedelta(days=1)
+            w_before, w_after = CustodyExchangeService._window_minutes(exchange)
+            for instance_time in recurrence_occurrences(
+                exchange.scheduled_time, exchange.recurrence_pattern, exchange.recurrence_days,
+                exchange.recurrence_exceptions, tz_name, max(now, exchange.scheduled_time),
+                _recurrence_end(exchange, end_date, tz_name),
+            ):
+                local_day = instance_time.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo(tz_name)).date()
+                if local_day in local_dates:
+                    continue
+                instance = CustodyExchangeInstance(
+                    id=str(uuid.uuid4()),
+                    exchange_id=exchange.id,
+                    scheduled_time=instance_time,
+                    status="scheduled",
+                    window_start=instance_time - timedelta(minutes=w_before),
+                    window_end=instance_time + timedelta(minutes=w_after),
+                )
+                db.add(instance)
+                new_instances.append(instance)
 
             results.append({
                 "exchange_id": str(exchange.id),
@@ -774,9 +1097,37 @@ class CustodyExchangeService:
         if not exchange:
             return None
 
+        updates = {k: v for k, v in updates.items() if v is not None and hasattr(exchange, k)}
+        for key in ("scheduled_time", "recurrence_end_date"):
+            if key in updates:
+                updates[key] = strip_tz(updates[key])  # naive-UTC columns
+
+        new_children = list(
+            set(updates.get("child_ids", []) + updates.get("pickup_child_ids", [])
+                + updates.get("dropoff_child_ids", []))
+        )
+        await _validate_family_refs(
+            db,
+            exchange.family_file_id,
+            [updates.get("from_parent_id", exchange.from_parent_id),
+             updates.get("to_parent_id", exchange.to_parent_id)],
+            new_children,
+        )
+
+        timing_keys = {
+            "scheduled_time", "is_recurring", "recurrence_pattern", "recurrence_days",
+            "recurrence_end_date", "check_in_window_before_minutes",
+            "check_in_window_after_minutes",
+        }
+        timing_changed = any(
+            getattr(exchange, k) != updates[k] for k in timing_keys if k in updates
+        )
+
         for key, value in updates.items():
-            if value is not None and hasattr(exchange, key):
-                setattr(exchange, key, value)
+            setattr(exchange, key, value)
+
+        if timing_changed:
+            await CustodyExchangeService._reschedule_open_instances(db, exchange)
 
         exchange.updated_at = datetime.utcnow()
         await db.commit()
@@ -825,78 +1176,24 @@ class CustodyExchangeService:
         if not await _is_exchange_parent(db, exchange, user_id):
             return None
 
-        await _enforce_check_in_window(db, exchange, instance, datetime.utcnow())
+        now = datetime.utcnow()
+        enforcing = await _enforce_check_in_window(db, exchange, instance, now)
+        await _ensure_exchange_parents(db, exchange)
+        side = _check_in_side(exchange, instance, user_id)
 
-        # Determine which parent is checking in. Every check-in records its
-        # evidence source so the court export can reconstruct the chain.
-        if user_id == exchange.from_parent_id:
-            instance.from_parent_checked_in = True
-            instance.from_parent_check_in_time = datetime.utcnow()
-            instance.from_parent_check_in_source = "manual"
-        elif user_id == exchange.to_parent_id:
-            instance.to_parent_checked_in = True
-            instance.to_parent_check_in_time = datetime.utcnow()
-            instance.to_parent_check_in_source = "manual"
-        else:
-            # User is a participant but not specified as from/to
-            # Allow them to check in as from_parent if not set
-            if not instance.from_parent_checked_in:
-                instance.from_parent_checked_in = True
-                instance.from_parent_check_in_time = datetime.utcnow()
-                instance.from_parent_check_in_source = "manual"
-            elif not instance.to_parent_checked_in:
-                instance.to_parent_checked_in = True
-                instance.to_parent_check_in_time = datetime.utcnow()
-                instance.to_parent_check_in_source = "manual"
+        # Every check-in records its evidence source so the court export can
+        # reconstruct the chain.
+        setattr(instance, f"{side}_parent_checked_in", True)
+        setattr(instance, f"{side}_parent_check_in_time", now)
+        setattr(instance, f"{side}_parent_check_in_source", "manual")
 
         if notes:
             instance.notes = notes
 
-        # Mark as completed if both parents checked in — guard rejects any
-        # promotion without both parent ids, both booleans, and both sources.
-        if instance.from_parent_checked_in and instance.to_parent_checked_in:
-            CustodyExchangeService._guard_completion(instance, exchange)
-            instance.status = "completed"
-            if "gps_unverified" in (
-                instance.from_parent_check_in_source, instance.to_parent_check_in_source
-            ):
-                instance.handoff_outcome = "completed_unverified"
-            instance.completed_at = datetime.utcnow()
-
-            # Update custody day record when exchange completes
-            from app.services.custody_time import CustodyTimeService
-            await CustodyTimeService.update_custody_from_exchange(db, instance)
-
-            # Update custody override on the specific children in this exchange
-            # Only update children involved in the exchange, not all family children
-            from app.models.child import Child
-            exchange_child_ids = exchange.child_ids if isinstance(exchange.child_ids, list) else (
-                [exchange.child_ids] if exchange.child_ids else []
-            )
-
-            if exchange_child_ids:
-                # Filter to only children involved in this exchange
-                children_result = await db.execute(
-                    select(Child).where(
-                        Child.id.in_(exchange_child_ids),
-                        Child.is_active == True
-                    )
-                )
-            else:
-                # Fallback for legacy exchanges without child_ids
-                children_result = await db.execute(
-                    select(Child).where(
-                        Child.family_file_id == exchange.family_file_id,
-                        Child.is_active == True
-                    )
-                )
-            children = children_result.scalars().all()
-
-            for child in children:
-                # Set custody to the receiving parent (to_parent)
-                child.current_custody_parent_id = exchange.to_parent_id
-                child.custody_override_at = datetime.utcnow()
-                child.custody_override_by = user_id  # Record who completed the exchange
+        instance.handoff_outcome = CustodyExchangeService._determine_handoff_outcome(
+            instance, exchange
+        )
+        await _complete_if_both_checked_in(db, exchange, instance, user_id, enforcing, now)
 
         instance.updated_at = datetime.utcnow()
         await db.commit()
@@ -907,24 +1204,11 @@ class CustodyExchangeService:
         # WS5: Broadcast check-in via WebSocket
         broadcast_id = exchange.family_file_id or exchange.case_id
         if broadcast_id:
-            # Determine checkin type based on which parent checked in
-            checkin_type = None
-            if user_id == exchange.from_parent_id:
-                checkin_type = "from_parent"
-            elif user_id == exchange.to_parent_id:
-                checkin_type = "to_parent"
-            else:
-                # Fallback for unassigned parents
-                if instance.from_parent_checked_in and not instance.to_parent_checked_in:
-                    checkin_type = "from_parent"
-                elif instance.to_parent_checked_in:
-                    checkin_type = "to_parent"
-
             await realtime_service.broadcast_exchange_checkin(
                 family_file_id=broadcast_id,
                 exchange_id=str(exchange.id),
                 parent_id=user_id,
-                checkin_type=checkin_type or "unknown",
+                checkin_type=f"{side}_parent",
                 location=None  # No GPS data in basic check-in
             )
 
@@ -1333,16 +1617,14 @@ class CustodyExchangeService:
             return None
         now = datetime.utcnow()
         enforcing = await _enforce_check_in_window(db, exchange, instance, now)
+        await _ensure_exchange_parents(db, exchange)
+        side = _check_in_side(exchange, instance, user_id)
 
         # Calculate exchange window if not set
         if not instance.window_start or not instance.window_end:
-            window_start, window_end = CustodyExchangeService.calculate_exchange_window(
-                instance.scheduled_time,
-                exchange.check_in_window_before_minutes,
-                exchange.check_in_window_after_minutes
+            instance.window_start, instance.window_end = CustodyExchangeService.calculate_exchange_window(
+                instance.scheduled_time, *CustodyExchangeService._window_minutes(exchange)
             )
-            instance.window_start = window_start
-            instance.window_end = window_end
 
         # Calculate distance and geofence status
         in_geofence = None
@@ -1358,7 +1640,6 @@ class CustodyExchangeService:
                 device_accuracy_meters=device_accuracy
             )
 
-        # Determine which parent is checking in and record GPS data.
         # Source is 'silent_geofence' when the fix is inside the geofence
         # (a passive, zero-tap handoff); otherwise plain 'gps' (manual tap
         # with location enabled but fence missed or unset).
@@ -1366,44 +1647,17 @@ class CustodyExchangeService:
         if enforcing and in_geofence is False:
             # Recorded as evidence, but not a verified on-site handoff.
             gps_source = "gps_unverified"
-        if user_id == exchange.from_parent_id:
-            instance.from_parent_checked_in = True
-            instance.from_parent_check_in_time = now
-            instance.from_parent_check_in_lat = latitude
-            instance.from_parent_check_in_lng = longitude
-            instance.from_parent_device_accuracy = device_accuracy
-            instance.from_parent_distance_meters = distance_meters
-            instance.from_parent_in_geofence = in_geofence
-            instance.from_parent_check_in_source = gps_source
-        elif user_id == exchange.to_parent_id:
-            instance.to_parent_checked_in = True
-            instance.to_parent_check_in_time = now
-            instance.to_parent_check_in_lat = latitude
-            instance.to_parent_check_in_lng = longitude
-            instance.to_parent_device_accuracy = device_accuracy
-            instance.to_parent_distance_meters = distance_meters
-            instance.to_parent_in_geofence = in_geofence
-            instance.to_parent_check_in_source = gps_source
-        else:
-            # Fallback for unassigned parents - fill in order
-            if not instance.from_parent_checked_in:
-                instance.from_parent_checked_in = True
-                instance.from_parent_check_in_time = now
-                instance.from_parent_check_in_lat = latitude
-                instance.from_parent_check_in_lng = longitude
-                instance.from_parent_device_accuracy = device_accuracy
-                instance.from_parent_distance_meters = distance_meters
-                instance.from_parent_in_geofence = in_geofence
-                instance.from_parent_check_in_source = gps_source
-            elif not instance.to_parent_checked_in:
-                instance.to_parent_checked_in = True
-                instance.to_parent_check_in_time = now
-                instance.to_parent_check_in_lat = latitude
-                instance.to_parent_check_in_lng = longitude
-                instance.to_parent_device_accuracy = device_accuracy
-                instance.to_parent_distance_meters = distance_meters
-                instance.to_parent_in_geofence = in_geofence
-                instance.to_parent_check_in_source = gps_source
+        for field, value in (
+            ("checked_in", True),
+            ("check_in_time", now),
+            ("check_in_lat", latitude),
+            ("check_in_lng", longitude),
+            ("device_accuracy", device_accuracy),
+            ("distance_meters", distance_meters),
+            ("in_geofence", in_geofence),
+            ("check_in_source", gps_source),
+        ):
+            setattr(instance, f"{side}_parent_{field}", value)
 
         if notes:
             if instance.notes:
@@ -1413,31 +1667,11 @@ class CustodyExchangeService:
 
         # QR confirmation was deprecated in 2026-04 — both-parent check-in
         # (via GPS or manual tap) is sufficient evidence of a completed
-        # handoff. The ``qr_confirmation_*`` columns remain on the model
-        # for backward compatibility with historical rows, but no new
-        # tokens are generated and ``qr_confirmation_required`` is
-        # effectively ignored by the completion path. See ADR-001.
-
-        # Update handoff outcome
+        # handoff. See ADR-001.
         instance.handoff_outcome = CustodyExchangeService._determine_handoff_outcome(
             instance, exchange
         )
-
-        # Auto-complete when both parents have checked in. Guard rejects any
-        # promotion without both parent ids, both booleans, and both sources.
-        if (instance.from_parent_checked_in and
-            instance.to_parent_checked_in):
-            CustodyExchangeService._guard_completion(instance, exchange)
-            instance.status = "completed"
-            if "gps_unverified" in (
-                instance.from_parent_check_in_source, instance.to_parent_check_in_source
-            ):
-                instance.handoff_outcome = "completed_unverified"
-            instance.completed_at = now
-
-            # Update custody day record when exchange completes
-            from app.services.custody_time import CustodyTimeService
-            await CustodyTimeService.update_custody_from_exchange(db, instance)
+        await _complete_if_both_checked_in(db, exchange, instance, user_id, enforcing, now)
 
         instance.updated_at = now
         await db.commit()
@@ -1445,59 +1679,38 @@ class CustodyExchangeService:
         from app.services.schedule_engine.tracker import refresh_after_exchange
         await refresh_after_exchange(db, exchange, instance)
 
-        # WS5: Broadcast GPS check-in via WebSocket
+        # WS5: Broadcast GPS check-in via WebSocket. The broadcast reaches the
+        # whole family (incl. the co-parent), so it carries the geofence result
+        # and distance only, never the raw coordinates.
         broadcast_id = exchange.family_file_id or exchange.case_id
         if broadcast_id:
-            # Determine checkin type based on which parent checked in
-            checkin_type = None
-            if user_id == exchange.from_parent_id:
-                checkin_type = "from_parent"
-            elif user_id == exchange.to_parent_id:
-                checkin_type = "to_parent"
-            else:
-                # Fallback for unassigned parents
-                if instance.from_parent_checked_in and not instance.to_parent_checked_in:
-                    checkin_type = "from_parent"
-                elif instance.to_parent_checked_in:
-                    checkin_type = "to_parent"
-
             await realtime_service.broadcast_exchange_checkin(
                 family_file_id=broadcast_id,
                 exchange_id=str(exchange.id),
                 parent_id=user_id,
-                checkin_type=checkin_type or "unknown",
+                checkin_type=f"{side}_parent",
                 location={
-                    "latitude": latitude,
-                    "longitude": longitude,
-                    "accuracy": device_accuracy,
                     "in_geofence": in_geofence,
-                    "distance_meters": distance_meters
-                }
+                    "distance_meters": distance_meters,
+                },
             )
 
             # WS6: Broadcast geofence entry notification if within geofence
             if in_geofence:
-                # Get user name for notification
                 from app.models.user import User
-                result = await db.execute(
-                    select(User).where(User.id == user_id)
-                )
-                user = result.scalar_one_or_none()
+                user = (
+                    await db.execute(select(User).where(User.id == user_id))
+                ).scalar_one_or_none()
 
                 if user:
-                    parent_name = f"{user.first_name} {user.last_name}".strip() or "Parent"
+                    parent_name = f"{user.first_name} {user.last_name or ''}".strip() or "Parent"
 
                     await realtime_service.broadcast_geofence_entry(
                         family_file_id=broadcast_id,
                         exchange_id=str(exchange.id),
                         parent_id=user_id,
                         parent_name=parent_name,
-                        location={
-                            "latitude": latitude,
-                            "longitude": longitude,
-                            "accuracy": device_accuracy,
-                            "distance_meters": distance_meters
-                        }
+                        location={"distance_meters": distance_meters},
                     )
 
         return instance
@@ -1911,8 +2124,9 @@ class CustodyExchangeService:
                 # Only set if we haven't already found a more recent exchange for this child
                 if child_id not in child_custody_starts and custody_start_time:
                     child_custody_starts[child_id] = custody_start_time
-                    if receiving_parent:
-                        child_custody_parent[child_id] = receiving_parent
+                    receiver = receiving_parent_for_child(exchange, child_id) or receiving_parent
+                    if receiver:
+                        child_custody_parent[child_id] = receiver
 
         # First, get ALL upcoming exchanges for this family file (simpler query without child filter)
         # This avoids JSONB contains issues with JSON columns

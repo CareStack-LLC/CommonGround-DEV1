@@ -376,7 +376,8 @@ class LedgerEntry(BaseModel):
     """Ledger entry response."""
 
     id: str
-    case_id: str
+    case_id: Optional[str] = None
+    family_file_id: Optional[str] = None
     entry_type: str
     obligor_id: str
     obligee_id: str

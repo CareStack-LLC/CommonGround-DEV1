@@ -37,7 +37,7 @@ AUTH_PATHS = {
 
 # Sensitive endpoints that need tighter rate limits
 PAYMENT_PATHS = {"/wallet", "/payment", "/stripe", "/subscription"}
-EXPORT_PATHS = {"/export", "/report", "/download-report"}
+EXPORT_PATHS = {"/export", "/report", "/download-report", "/parent-reports/generate"}
 UPLOAD_PATHS = {"/upload", "/attachment"}
 
 # Rate limit settings: (max_requests, window_seconds)
@@ -61,8 +61,18 @@ def _general_limit() -> Tuple[int, int]:
 CLEANUP_INTERVAL = 300
 
 
-def _get_rate_limit(path: str) -> Tuple[int, int, str]:
-    """Determine which rate limit applies to a given path."""
+_READ_METHODS = {"GET", "HEAD"}
+
+
+def _get_rate_limit(path: str, method: str = "POST") -> Tuple[int, int, str]:
+    """Determine which rate limit applies to a request.
+
+    The tight payment/export/upload buckets are for doing things (paying,
+    generating or downloading a file, uploading). Plain reads of those pages
+    (the wallet, the reports list) use the general limit: the substring match
+    also covers e.g. /reports and /wallets/child/me/summary, and 5-10
+    reads a minute 429'd ordinary page loads.
+    """
     # Signed provider webhooks (Stripe, Daily, Mux, Resend) arrive in bursts
     # from a few provider IPs; the payment bucket (10/min/IP) made Stripe
     # retries 429. Signature verification is their protection.
@@ -70,11 +80,12 @@ def _get_rate_limit(path: str) -> Tuple[int, int, str]:
         return (*_general_limit(), "general")
     if any(auth_path in path for auth_path in AUTH_PATHS):
         return AUTH_RATE_LIMIT[0], AUTH_RATE_LIMIT[1], "auth"
-    if any(p in path for p in PAYMENT_PATHS):
+    is_read = method.upper() in _READ_METHODS
+    if any(p in path for p in PAYMENT_PATHS) and not is_read:
         return PAYMENT_RATE_LIMIT[0], PAYMENT_RATE_LIMIT[1], "payment"
-    if any(p in path for p in EXPORT_PATHS):
+    if any(p in path for p in EXPORT_PATHS) and (not is_read or "download" in path):
         return EXPORT_RATE_LIMIT[0], EXPORT_RATE_LIMIT[1], "export"
-    if any(p in path for p in UPLOAD_PATHS):
+    if any(p in path for p in UPLOAD_PATHS) and not is_read:
         return UPLOAD_RATE_LIMIT[0], UPLOAD_RATE_LIMIT[1], "upload"
     return (*_general_limit(), "general")
 
@@ -124,12 +135,12 @@ class RedisRateLimiter:
             self._redis = None
             self._initialized = True
 
-    async def is_rate_limited(self, client_ip: str, path: str) -> Tuple[bool, int]:
+    async def is_rate_limited(self, client_ip: str, path: str, method: str = "POST") -> Tuple[bool, int]:
         """Check if request should be rate limited using Redis sorted sets."""
         if not self._redis:
             return False, 0
 
-        max_requests, window, category = _get_rate_limit(path)
+        max_requests, window, category = _get_rate_limit(path, method)
         key = f"rl:{client_ip}:{category}"
         now = time.time()
         window_start = now - window
@@ -188,14 +199,14 @@ class InMemoryRateLimiter:
             del self._requests[key]
         self._last_cleanup = now
 
-    def is_rate_limited(self, client_ip: str, path: str) -> Tuple[bool, int]:
+    def is_rate_limited(self, client_ip: str, path: str, method: str = "POST") -> Tuple[bool, int]:
         """Check if a request should be rate limited."""
         now = time.time()
 
         if now - self._last_cleanup > CLEANUP_INTERVAL:
             self._cleanup(now)
 
-        max_requests, window, category = _get_rate_limit(path)
+        max_requests, window, category = _get_rate_limit(path, method)
         key = f"{client_ip}:{category}"
 
         window_start = now - window
@@ -313,11 +324,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Try Redis first, fall back to in-memory
         if _redis_limiter._redis:
             is_limited, retry_after = await _redis_limiter.is_rate_limited(
-                client_ip, request.url.path
+                client_ip, request.url.path, request.method
             )
         else:
             is_limited, retry_after = _memory_limiter.is_rate_limited(
-                client_ip, request.url.path
+                client_ip, request.url.path, request.method
             )
 
         if is_limited:

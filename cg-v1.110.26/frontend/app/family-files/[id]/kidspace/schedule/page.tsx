@@ -115,7 +115,7 @@ export default function KidSpaceCallTimesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background pb-20 lg:pb-0">
+      <div className="min-h-screen bg-background pb-20">
         <Navigation />
         <PageContainer>
           <div className="mx-auto max-w-3xl space-y-6 py-6">

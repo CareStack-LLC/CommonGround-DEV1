@@ -1620,7 +1620,6 @@ AGREEMENT SECTIONS:
             status="pending_approval",
             petitioner_approved=True,
             petitioner_approved_at=datetime.utcnow(),
-            created_by=user.id,
         )
         self.db.add(agreement)
         await self.db.flush()
