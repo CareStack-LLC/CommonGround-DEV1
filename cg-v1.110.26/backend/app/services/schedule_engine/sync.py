@@ -219,16 +219,56 @@ def store_rules(agreement, rules: ScheduleRules) -> None:
     agreement.rules = current  # reassign so SQLAlchemy sees the JSON change
 
 
+# A family with no agreement whose rotation was derived from its own
+# recurring handoffs (schedule_engine.backfill) keeps its rules on the family.
+def load_family_rules(family_file: FamilyFile) -> Optional[ScheduleRules]:
+    data = (family_file.smart_config or {}).get(RULES_KEY)
+    return ScheduleRules.model_validate(data) if data else None
+
+
+def store_family_rules(family_file: FamilyFile, rules: Optional[ScheduleRules]) -> None:
+    current = dict(family_file.smart_config or {})
+    if rules is None:
+        current.pop(RULES_KEY, None)
+    else:
+        current[RULES_KEY] = rules.model_dump(mode="json")
+    family_file.smart_config = current
+
+
+async def active_schedule(db: AsyncSession, family_file: FamilyFile):
+    """(agreement or None, rules) the family's plan is generated from, or (None, None)."""
+    from app.models.agreement import Agreement
+
+    agreement = (
+        await db.execute(
+            select(Agreement).where(
+                Agreement.family_file_id == family_file.id, Agreement.status == "active"
+            )
+        )
+    ).scalars().first()
+    rules = load_rules(agreement) if agreement else None
+    if rules is not None:
+        return agreement, rules
+    rules = load_family_rules(family_file)
+    return (None, rules) if rules is not None else (None, None)
+
+
 async def _series(
     db: AsyncSession, family_file: FamilyFile, agreement, child_ids: List[str],
     created_by: str, location: Optional[str],
 ) -> Dict[str, CustodyExchange]:
     """The two direction-specific series rows for this agreement (created once)."""
     pa, pb = family_file.parent_a_id, family_file.parent_b_id
+    agreement_id = getattr(agreement, "id", None)
+    owner = (
+        CustodyExchange.agreement_id == agreement_id
+        if agreement_id
+        else (CustodyExchange.agreement_id.is_(None)) & (CustodyExchange.family_file_id == family_file.id)
+    )
     existing = (
         await db.execute(
             select(CustodyExchange).where(
-                CustodyExchange.agreement_id == agreement.id,
+                owner,
                 CustodyExchange.status == "active",
                 CustodyExchange.is_recurring.is_(False),
                 CustodyExchange.title.like("Scheduled handoff%"),
@@ -243,7 +283,7 @@ async def _series(
             series = CustodyExchange(
                 id=str(uuid.uuid4()),
                 family_file_id=family_file.id,
-                agreement_id=agreement.id,
+                agreement_id=agreement_id,
                 created_by=created_by,
                 exchange_type="both",
                 title="Scheduled handoff",
@@ -284,8 +324,18 @@ async def materialize(
     start: date,
     end: date,
     location: Optional[str] = None,
+    intervals_from: Optional[datetime] = None,
+    handoffs_from: Optional[datetime] = None,
 ) -> MaterializeSummary:
-    """Write intervals and exchange instances for [start, end). Idempotent."""
+    """Write intervals and exchange instances for [start, end). Idempotent.
+
+    A change takes effect from now: the plan before now is history and is
+    not rewritten, and no handoff is created in the past (one would only be
+    auto-closed as "missed" and make the tracker think custody never moved).
+    The first plan for a family covers the whole of today. `intervals_from` /
+    `handoffs_from` (naive UTC) override that, e.g. the v2 backfill writes the
+    plan for past days without inventing past handoffs.
+    """
     from app.services.custody_exchange import CustodyExchangeService
 
     summary = MaterializeSummary()
@@ -325,9 +375,11 @@ async def materialize(
     ]
     sched = apply_overrides(sched, overrides)
 
-    # Intervals: replace the family's active plan inside the window. An
-    # interval already in progress at the window start is trimmed to end
-    # there (its past part stays); anything starting inside is superseded.
+    # Intervals: the family's active plan inside the window is brought in
+    # line with the regenerated one. Rows that already match are kept (a
+    # nightly re-run writes nothing); the rest are superseded or trimmed.
+    now = datetime.utcnow()
+    cut = min(max(window_lo, now), window_hi)
     overlapping = (
         await db.execute(
             select(CustodyInterval).where(
@@ -338,21 +390,46 @@ async def materialize(
             )
         )
     ).scalars().all()
-    for old in overlapping:
-        if old.start_at < window_lo:
-            old.end_at = window_lo
+    if intervals_from is None:
+        covered_to = max((o.end_at for o in overlapping if o.start_at < cut), default=window_lo)
+        intervals_from = min(cut, max(window_lo, covered_to))
+    intervals_from = max(intervals_from, window_lo)
+    if handoffs_from is None:
+        handoffs_from = cut
+    desired = [
+        (max(iv.start, intervals_from), iv.end, parent_ids[iv.parent], iv.source)
+        for iv in sched.intervals
+        if iv.end > intervals_from
+    ]
+    by_start = {d[0]: d for d in desired}
+    for old in sorted(overlapping, key=lambda o: o.start_at):
+        if old.start_at < intervals_from:
+            head = by_start.get(intervals_from)
+            if old.end_at < intervals_from:
+                continue  # earlier history
+            if head and (head[2], head[3]) == (old.custodial_parent_id, old.source):
+                old.end_at = head[1]  # same stretch continues: extend, don't split
+                by_start.pop(intervals_from)
+            elif old.end_at > intervals_from:
+                old.end_at = intervals_from
+            continue
+        want = by_start.get(old.start_at)
+        if want and (want[2], want[3]) == (old.custodial_parent_id, old.source):
+            old.end_at = want[1]
+            old.agreement_id = getattr(agreement, "id", None)
+            by_start.pop(old.start_at)
         else:
             old.status = "superseded"
-    for iv in sched.intervals:
+    for s_at, e_at, parent_id, source in by_start.values():
         db.add(
             CustodyInterval(
                 family_file_id=family_file.id,
-                agreement_id=agreement.id,
+                agreement_id=getattr(agreement, "id", None),
                 child_ids=list(child_ids),
-                custodial_parent_id=parent_ids[iv.parent],
-                start_at=iv.start,
-                end_at=iv.end,
-                source=iv.source,
+                custodial_parent_id=parent_id,
+                start_at=s_at,
+                end_at=e_at,
+                source=source,
             )
         )
         summary.intervals += 1
@@ -376,8 +453,11 @@ async def materialize(
     }
     # Future handoffs that the regenerated plan no longer contains (e.g. a
     # swap moved them) are cancelled; past ones are evidence and stay.
-    wanted = {(series["AB" if ex.from_parent == "A" else "BA"].id, ex.at) for ex in sched.exchanges}
-    now = datetime.utcnow()
+    wanted = {
+        (series["AB" if ex.from_parent == "A" else "BA"].id, ex.at)
+        for ex in sched.exchanges
+        if ex.at >= handoffs_from
+    }
     for row in (
         await db.execute(
             select(CustodyExchangeInstance).where(
@@ -394,6 +474,8 @@ async def materialize(
             summary.exchanges_cancelled += 1
 
     for ex in sched.exchanges:
+        if ex.at < handoffs_from:
+            continue  # the past is history: never invent a handoff there
         s = series["AB" if ex.from_parent == "A" else "BA"]
         prior = existing_rows.get((s.id, ex.at))
         if prior is not None:
@@ -445,14 +527,62 @@ async def cancel_future_instances(db: AsyncSession, agreement_id: str, after: da
         )
         .values(status="cancelled", notes="Superseded by a new agreement")
     )
+    # The replaced plan stays the plan for the time before `after`: trim the
+    # stretch in progress instead of dropping it (dropping it left the days
+    # since the last handoff with no planned parent at all).
     await db.execute(
         update(CustodyInterval)
         .where(
             CustodyInterval.agreement_id == agreement_id,
             CustodyInterval.status == "active",
-            CustodyInterval.end_at > after,
+            CustodyInterval.start_at >= after,
         )
         .values(status="superseded")
+    )
+    await db.execute(
+        update(CustodyInterval)
+        .where(
+            CustodyInterval.agreement_id == agreement_id,
+            CustodyInterval.status == "active",
+            CustodyInterval.start_at < after,
+            CustodyInterval.end_at > after,
+        )
+        .values(end_at=after)
+    )
+    return result.rowcount or 0
+
+
+async def cancel_family_level_schedule(db: AsyncSession, family_file: FamilyFile, after: datetime) -> int:
+    """An agreement now drives the schedule: retire a derived family-level one."""
+    if load_family_rules(family_file) is None:
+        return 0
+    store_family_rules(family_file, None)
+    series_ids = [
+        row[0]
+        for row in (
+            await db.execute(
+                select(CustodyExchange.id).where(
+                    CustodyExchange.family_file_id == family_file.id,
+                    CustodyExchange.agreement_id.is_(None),
+                    CustodyExchange.is_recurring.is_(False),
+                    CustodyExchange.title.like("Scheduled handoff%"),
+                )
+            )
+        ).all()
+    ]
+    if not series_ids:
+        return 0
+    result = await db.execute(
+        update(CustodyExchangeInstance)
+        .where(
+            CustodyExchangeInstance.exchange_id.in_(series_ids),
+            CustodyExchangeInstance.status == "scheduled",
+            CustodyExchangeInstance.scheduled_time > after,
+        )
+        .values(status="cancelled", notes="Superseded by a new agreement")
+    )
+    await db.execute(
+        update(CustodyExchange).where(CustodyExchange.id.in_(series_ids)).values(status="superseded")
     )
     return result.rowcount or 0
 

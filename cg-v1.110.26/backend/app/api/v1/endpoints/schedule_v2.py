@@ -78,6 +78,13 @@ async def _family_for_parent(db: AsyncSession, family_file_id: str, user: User) 
     return fam
 
 
+async def _ensure_v2(db: AsyncSession, fam: FamilyFile) -> None:
+    """Families from before schedule_v2 get their v2 plan on first use."""
+    from app.services.schedule_engine.backfill import ensure_for_request
+
+    await ensure_for_request(db, fam)
+
+
 def _local(dt_utc: datetime, tz: str) -> datetime:
     return dt_utc.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo(tz)).replace(tzinfo=None)
 
@@ -175,7 +182,8 @@ async def list_intervals(
 ) -> List[IntervalOut]:
     if end <= start or (end - start).days > MAX_PREVIEW_DAYS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid date range")
-    await _family_for_parent(db, family_file_id, current_user)
+    fam = await _family_for_parent(db, family_file_id, current_user)
+    await _ensure_v2(db, fam)
     lo, hi = datetime.combine(start, datetime.min.time()), datetime.combine(end, datetime.min.time())
     rows = (
         await db.execute(
@@ -712,6 +720,7 @@ async def custody_days(
     if end <= start or (end - start).days > MAX_PREVIEW_DAYS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid date range")
     fam = await _family_for_parent(db, family_file_id, current_user)
+    await _ensure_v2(db, fam)
     tz = await schedule_sync.resolve_family_timezone(db, fam)
     today = schedule_sync.local_today(tz)
     views = await tracker.compute_days(db, fam, start, end)
@@ -805,12 +814,7 @@ async def _apply_family_schedule(db: AsyncSession, fam: FamilyFile) -> None:
     from app.services import feature_flags
     from app.services.schedule_engine import tracker
 
-    agreement = (
-        await db.execute(
-            select(Agreement).where(Agreement.family_file_id == fam.id, Agreement.status == "active")
-        )
-    ).scalars().first()
-    rules = schedule_sync.load_rules(agreement) if agreement else None
+    agreement, rules = await schedule_sync.active_schedule(db, fam)
     if rules is None:
         return
     child_ids = [
@@ -843,6 +847,14 @@ async def create_change_request(
     await _require_schedule_v2(db, fam.id)
     if not fam.parent_b_id:
         raise HTTPException(status_code=409, detail="The other parent hasn't joined yet.")
+    await _ensure_v2(db, fam)
+    if (await schedule_sync.active_schedule(db, fam))[1] is None:
+        # Approving it would change nothing: say so instead of a silent no-op.
+        raise HTTPException(
+            status_code=409,
+            detail="Your family doesn't have a regular schedule yet. Activate a parenting "
+                   "agreement (or set up recurring handoffs) first.",
+        )
     if body.with_parent not in ("me", "other"):
         raise HTTPException(status_code=400, detail="with_parent must be 'me' or 'other'")
     if not body.reason.strip() or len(body.reason) > 1000:
