@@ -186,6 +186,39 @@ derived from its own recurring handoffs) → `schedule_engine.sync.materialize`
 
 ---
 
+## Court documents and the AI — redaction is not optional
+
+Custody orders and court forms are de-identified **before** Claude sees them
+(`backend/app/services/doc_redaction/`, full description in
+`docs/DOC_REDACTION.md`). Names, birth dates, addresses, phones, emails, case
+numbers and similar are replaced by stable labels (`[PETITIONER]`,
+`[CHILD_1]`, `[DOB_CHILD_1]`, `[ADDRESS_1]` ...) in the text and blacked out
+in the page images; the model answers with labels; `RedactionResult.rehydrate`
+puts the values back in memory. The label map is never stored or logged.
+
+Invariants:
+
+- **The only things sent are `RedactedDocument.content_parts()` plus static
+  instructions, and `RedactionResult.guard(parts)` runs on the final message.**
+  Never build a `"document"` block or an image block from uploaded bytes.
+- **Fail closed.** Any `DocRedactionError` (unreadable scan, no OCR, outbound
+  check hit) means nothing is sent; the upload fails with a "please enter the
+  details by hand" message. Do not add a fallback that sends the original.
+- `DOC_REDACTION_ENABLED=false` turns AI reading of court documents off. It
+  never means "send unredacted", and there is no dev bypass.
+- Scans are OCR'd locally (Tesseract inside PyMuPDF; `tesseract-ocr-eng` in
+  the Dockerfile). No cloud OCR.
+- Redaction is CPU-bound and PyMuPDF is not thread-safe: call
+  `redact_documents` through `asyncio.to_thread` (it takes a process-wide lock).
+- Log reason codes and counts by type only.
+
+Covered call sites: `CustodyExtractionService.extract_from_pdf`,
+`extract_document` / `extract_parent_upload`, and
+`services/court_form_extraction.py` (FL-300 / FL-311). The agreement builder,
+intake and other AI paths are not covered yet (listed in `DOC_REDACTION.md`).
+
+---
+
 ## Known gotchas (will bite you)
 
 - **Naive-UTC convention** backend-wide: store/compare `datetime.utcnow()`
