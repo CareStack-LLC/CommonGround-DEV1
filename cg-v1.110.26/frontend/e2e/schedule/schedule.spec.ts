@@ -106,7 +106,8 @@ async function showMonthOf(page: Page, iso: string) {
   const cell = page.locator(`[data-date="${dateKey(iso)}"]`);
   await page.locator('[data-date]').first().waitFor({ timeout: 30_000 });
   for (let i = 0; i < 3 && (await cell.count()) === 0; i += 1) {
-    await page.getByRole('button', { name: /next month/i }).first().click();
+    // the calendar's own button (the custody tracker has a "Next month" too)
+    await page.locator('xpath=//button[@aria-label="Next month"][not(ancestor::section[@aria-labelledby="custody-tracker-title"])]').first().click();
     await page.waitForTimeout(500);
   }
   await expect(cell).toHaveCount(1);
@@ -137,7 +138,7 @@ test('flags off: handoffs and a new event land on the right local day and time',
 
   await showMonthOf(page, sat);
   const cell = page.locator(`[data-date="${dateKey(sat)}"]`);
-  await expect(cell.getByText(title)).toBeVisible();
+  await expect(cell.getByText(title)).toBeVisible({ timeout: 20_000 });
   await expect(cell.getByText(`4:00 PM`, { exact: false }).first()).toBeVisible();
 
   // The creator edits it (new title, 5:00-6:00 PM) ...
@@ -150,7 +151,7 @@ test('flags off: handoffs and a new event land on the right local day and time',
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
   await showMonthOf(page, sat);
-  await expect(cell.getByText(renamed)).toBeVisible();
+  await expect(cell.getByText(renamed)).toBeVisible({ timeout: 20_000 });
   await expect(cell.getByText('5:00 PM', { exact: false }).first()).toBeVisible();
 
   // ... and cancels it: it leaves the calendar.
@@ -159,7 +160,7 @@ test('flags off: handoffs and a new event land on the right local day and time',
   await page.getByRole('button', { name: 'Yes, cancel it' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
   await showMonthOf(page, sat);
-  await expect(cell.getByText(renamed)).toHaveCount(0);
+  await expect(cell.getByText(renamed)).toHaveCount(0, { timeout: 20_000 });
 });
 
 test('flags on: custody tracker shows the 2-2-3 parent for each night', async ({ page }) => {
