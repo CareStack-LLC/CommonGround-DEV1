@@ -3,7 +3,16 @@ Custody Order Extraction Service.
 
 Uses AI (Claude, with vision) to extract structured data from custody agreement PDFs.
 Matches CA FL-311 and similar court forms.
+
+The AI never receives the document itself. app/services/doc_redaction replaces
+personal details with labels ([PETITIONER], [CHILD_1], [DOB_CHILD_1] ...) in the
+text and covers them in the page images; the model answers with labels and the
+real values are put back here. If a document cannot be de-identified safely it
+is not sent (the upload fails with a message asking for manual entry).
+See docs/DOC_REDACTION.md.
 """
+
+import asyncio
 
 import hashlib
 import logging
@@ -11,12 +20,9 @@ import json
 from datetime import datetime, date
 from typing import Optional, Tuple
 from uuid import uuid4
-import base64
-import io
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-import fitz  # PyMuPDF for PDF to image conversion
 
 from app.core.config import settings
 from app.models.custody_order import (
@@ -29,6 +35,14 @@ from app.models.custody_order import (
     AgreementUpload,
 )
 from app.schemas.custody_order import CustodyOrderExtraction
+from app.services.doc_redaction import (
+    PROMPT_RULES,
+    DocRedactionError,
+    KnownEntities,
+    RedactionDisabledError,
+    RedactionResult,
+    redact_documents,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -45,9 +59,13 @@ IMPORTANT RULES:
 1. Extract ONLY what is explicitly stated in the document
 2. Do NOT infer or assume information not present
 3. If a field is not filled in or unclear, use null
-4. Maintain exact names, dates, and addresses as written
+4. Names, birth dates, addresses, phone numbers, emails and case numbers appear as
+   privacy labels (see PRIVACY LABELS below). Put the label, unchanged, in the field
+   where the value belongs. Keep schedule dates, times and amounts exactly as written
 5. For checkboxes, only mark true if clearly checked/filled
 6. Note any fields that need human review in fields_needing_review
+
+""" + PROMPT_RULES + """
 
 EXTRACTION SCHEMA:
 You must return a JSON object matching this structure:
@@ -55,15 +73,15 @@ You must return a JSON object matching this structure:
 {
   "form_type": "FL-311",
   "form_state": "CA",
-  "case_number": "string or null",
-  "petitioner_name": "string or null",
-  "respondent_name": "string or null",
-  "other_party_name": "string or null",
+  "case_number": "the [CASE_NUMBER] label or null",
+  "petitioner_name": "label such as [PETITIONER] or [PARENT_A], or null",
+  "respondent_name": "label such as [RESPONDENT] or [PARENT_B], or null",
+  "other_party_name": "label or null",
 
   "children": [
     {
-      "name": "Child's Full Name",
-      "birth_date": "YYYY-MM-DD or null",
+      "name": "the child's label, e.g. [CHILD_1]",
+      "birth_date": "the child's birth-date label, e.g. [DOB_CHILD_1], or null",
       "age": "number or null"
     }
   ],
@@ -117,13 +135,13 @@ You must return a JSON object matching this structure:
     "required": false,
     "supervised_parent": "petitioner | respondent | other | null",
     "reason": "string or null",
-    "supervisor_name": "string or null",
-    "supervisor_phone": "string or null",
+    "supervisor_name": "label or null",
+    "supervisor_phone": "label or null",
     "supervisor_type": "professional | nonprofessional | null",
     "petitioner_cost_percent": "number or null",
     "respondent_cost_percent": "number or null",
     "location_type": "in_person | virtual | other | null",
-    "location_address": "string or null",
+    "location_address": "label(s) / string or null",
     "frequency": "once_weekly | twice_weekly | other | null",
     "hours_per_visit": "number or null"
   },
@@ -135,8 +153,8 @@ You must return a JSON object matching this structure:
     "require_child_restraints": true,
     "transport_to_provider": "string or null",
     "transport_from_provider": "string or null",
-    "exchange_start_address": "string or null",
-    "exchange_end_address": "string or null",
+    "exchange_start_address": "label(s) / string or null",
+    "exchange_end_address": "label(s) / string or null",
     "curbside_exchange": false,
     "other_rules": "string or null"
   },
@@ -217,30 +235,17 @@ class CustodyExtractionService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    def _pdf_to_images(self, pdf_content: bytes, max_pages: int = 10) -> list[str]:
-        """
-        Convert PDF pages to base64-encoded PNG images for Claude vision.
+    COURT_UPLOAD_MAX_PAGES = 10  # court-portal PDF uploads (extract_from_pdf)
 
-        Args:
-            pdf_content: Raw PDF bytes
-            max_pages: Maximum pages to process (default 10)
+    async def _redact(self, content: bytes, mime: str, known: Optional[KnownEntities],
+                      max_pages: int) -> RedactionResult:
+        """De-identify the document (local, CPU-bound, off the event loop).
 
-        Returns:
-            List of base64-encoded PNG images
-        """
-        images = []
-        pdf_doc = fitz.open(stream=pdf_content, filetype="pdf")
-
-        for page_num in range(min(len(pdf_doc), max_pages)):
-            page = pdf_doc[page_num]
-            # Render at 2x resolution for better OCR
-            pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))
-            img_bytes = pix.tobytes("png")
-            img_base64 = base64.standard_b64encode(img_bytes).decode("utf-8")
-            images.append(img_base64)
-
-        pdf_doc.close()
-        return images
+        Raises DocRedactionError when it cannot be done safely: the caller
+        must then send nothing. There is no unredacted fallback."""
+        if not settings.DOC_REDACTION_ENABLED:
+            raise RedactionDisabledError("disabled_by_setting")
+        return await asyncio.to_thread(redact_documents, [(content, mime)], known, max_pages=max_pages)
 
     async def create_upload(
         self,
@@ -303,21 +308,17 @@ class CustodyExtractionService:
         try:
             from app.core import llm
 
-            # Convert PDF pages to images for Claude vision
-            page_images = self._pdf_to_images(pdf_content)
+            # De-identify first: the model only ever sees labels and redacted page images.
+            from app.services.doc_redaction.family_context import known_for_upload
 
-            # Build message content with all page images
-            content = []
-            for i, img_base64 in enumerate(page_images):
-                content.append({
-                    "type": "image",
-                    "source": {"type": "base64", "media_type": "image/png", "data": img_base64},
-                })
-
+            known = await known_for_upload(self.db, upload)
+            redaction = await self._redact(pdf_content, "application/pdf", known, self.COURT_UPLOAD_MAX_PAGES)
+            content = redaction.documents[0].content_parts()
             content.append({
                 "type": "text",
                 "text": "Extract all custody order information from this document into the specified JSON format. Be thorough and accurate. This is a multi-page document - analyze all pages provided."
             })
+            redaction.guard(content)  # fail closed if anything personal is still in the payload
 
             # Call Claude with vision (court-order extraction: smart tier + thinking)
             response_text = await llm.complete(
@@ -348,7 +349,8 @@ class CustodyExtractionService:
                 await self.db.commit()
                 raise ValueError(f"Failed to parse extraction: {e}")
 
-            # Validate against schema
+            # Put the real values back (in memory), then validate against schema
+            extracted_data = _with_review(*redaction.rehydrate(extracted_data))
             extraction = CustodyOrderExtraction(**extracted_data)
 
             # Create custody order from extraction
@@ -369,6 +371,9 @@ class CustodyExtractionService:
             return custody_order, extraction.extraction_confidence
 
         except Exception as e:
+            if isinstance(e, DocRedactionError):
+                # reason code and counts only: never document text
+                logger.warning("custody extraction not sent to AI: %s %s", e.reason, e.counts)
             upload.extraction_status = "failed"
             upload.extraction_error = str(e)
             await self.db.commit()
@@ -387,47 +392,32 @@ class CustodyExtractionService:
     }
     MAX_PAGES = 20
 
-    def _document_parts(self, content: bytes, mime: str) -> list:
-        """Build the multimodal message parts for any supported document."""
-        kind = self.SUPPORTED_MIME.get(mime)
-        if kind is None:
+    INSTRUCTION = (
+        "Extract all custody order information from this document into the specified "
+        "JSON format. Analyze every page provided. Return only JSON."
+    )
+
+    async def _redacted_parts(self, content: bytes, mime: str,
+                              known: Optional[KnownEntities] = None) -> Tuple[list, RedactionResult]:
+        """The multimodal message parts for any supported document: de-identified
+        text plus redacted page images, already checked for leaks."""
+        if self.SUPPORTED_MIME.get(mime) is None:
             raise ValueError(f"Unsupported file type: {mime}")
-        parts: list = []
-        if kind == "pdf":
-            # Text layer (if any) helps the model read small print; page images
-            # cover scans, stamps and handwriting.
-            doc = fitz.open(stream=content, filetype="pdf")
-            text = "\n".join(page.get_text() for page in doc)[:40000]
-            doc.close()
-            if text.strip():
-                parts.append({"type": "text", "text": "Text layer of the document:\n" + text})
-            for img in self._pdf_to_images(content, max_pages=self.MAX_PAGES):
-                parts.append({"type": "image",
-                              "source": {"type": "base64", "media_type": "image/png", "data": img}})
-        elif kind == "image":
-            b64 = base64.standard_b64encode(content).decode("utf-8")
-            parts.append({"type": "image",
-                          "source": {"type": "base64", "media_type": mime, "data": b64}})
-        else:  # docx
-            import io
+        redaction = await self._redact(content, mime, known, self.MAX_PAGES)
+        parts = redaction.documents[0].content_parts()
+        parts.append({"type": "text", "text": self.INSTRUCTION})
+        redaction.guard(parts)
+        return parts, redaction
 
-            from docx import Document
+    async def extract_document(self, content: bytes, mime: str,
+                               known: Optional[KnownEntities] = None) -> Tuple[CustodyOrderExtraction, dict]:
+        """Extract a CustodyOrderExtraction from any supported document (2 attempts).
 
-            text = "\n".join(p.text for p in Document(io.BytesIO(content)).paragraphs)[:40000]
-            if not text.strip():
-                raise ValueError("The Word document has no readable text.")
-            parts.append({"type": "text", "text": "Document text:\n" + text})
-        parts.append({"type": "text", "text": (
-            "Extract all custody order information from this document into the specified "
-            "JSON format. Analyze every page provided. Return only JSON."
-        )})
-        return parts
-
-    async def extract_document(self, content: bytes, mime: str) -> Tuple[CustodyOrderExtraction, dict]:
-        """Extract a CustodyOrderExtraction from any supported document (2 attempts)."""
+        Raises DocRedactionError (nothing was sent) when the document cannot
+        be de-identified safely."""
         from app.core import llm
 
-        parts = self._document_parts(content, mime)
+        parts, redaction = await self._redacted_parts(content, mime, known)
         last_error: Optional[Exception] = None
         for _attempt in range(2):
             try:
@@ -439,11 +429,12 @@ class CustodyExtractionService:
                     max_tokens=8000,
                     timeout=180,
                 )
+                data = _with_review(*redaction.rehydrate(data))
                 return CustodyOrderExtraction(**data), data
             except Exception as exc:  # bad JSON / schema mismatch / timeout -> retry once
                 last_error = exc
-                logger.warning("custody extraction attempt failed: %s", exc)
-        raise ValueError(f"Could not read the custody order: {last_error}")
+                logger.warning("custody extraction attempt failed: %s", type(exc).__name__)
+        raise ValueError(f"Could not read the custody order: {type(last_error).__name__}")
 
     async def extract_parent_upload(self, upload_id: str, content: bytes, mime: str) -> None:
         """Run extraction for a parent's upload and record the result on the row."""
@@ -456,7 +447,10 @@ class CustodyExtractionService:
         upload.extraction_started_at = datetime.utcnow()
         await self.db.commit()
         try:
-            extraction, raw = await self.extract_document(content, mime)
+            from app.services.doc_redaction.family_context import known_for_upload
+
+            known = await known_for_upload(self.db, upload)
+            extraction, raw = await self.extract_document(content, mime, known=known)
             upload.raw_extracted_json = raw
             upload.extraction_confidence = extraction.extraction_confidence
             upload.form_type = extraction.form_type
@@ -465,6 +459,10 @@ class CustodyExtractionService:
             upload.extraction_status = "completed"
             upload.extraction_completed_at = datetime.utcnow()
         except Exception as exc:
+            if isinstance(exc, DocRedactionError):
+                # Not sent to the AI. str(exc) is the message the parent sees
+                # ("... please enter the details by hand"); log the reason only.
+                logger.warning("custody extraction not sent to AI: %s %s", exc.reason, exc.counts)
             upload.extraction_status = "failed"
             upload.extraction_error = str(exc)[:2000]
         await self.db.commit()
@@ -739,6 +737,16 @@ class CustodyExtractionService:
         await self.db.commit()
         await self.db.refresh(order)
         return order
+
+
+def _with_review(data, review: list):
+    """Add fields whose labels could not be resolved to fields_needing_review."""
+    if isinstance(data, dict) and review:
+        current = data.get("fields_needing_review")
+        merged = list(current) if isinstance(current, list) else []
+        merged += [f for f in review if f not in merged]
+        data["fields_needing_review"] = merged
+    return data
 
 
 def compute_file_hash(content: bytes) -> str:
