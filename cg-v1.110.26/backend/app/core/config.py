@@ -158,6 +158,14 @@ class Settings(BaseSettings):
             )
         return self
 
+    # Court documents are de-identified before AI extraction: names, birth
+    # dates, addresses, case numbers etc. are replaced by labels and put back
+    # on our side (docs/DOC_REDACTION.md). There is deliberately no setting
+    # that sends a court document unredacted: turning this off turns AI
+    # reading of court documents off (parents / court staff enter the details
+    # by hand).
+    DOC_REDACTION_ENABLED: bool = True
+
     # AI usage tracking (reliability batch 1) — alert-only daily token
     # budget across all providers; 0 disables the budget alert.
     AI_DAILY_TOKEN_BUDGET: int = 0

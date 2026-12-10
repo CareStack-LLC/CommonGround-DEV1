@@ -3460,11 +3460,6 @@ async def extract_case_from_forms(
     - FL-300: Request for Order (required)
     - FL-311: Child Custody and Visitation Application (optional, provides more detail)
     """
-    from app.core.ai_clients import get_anthropic
-    import base64
-    import json
-    import os
-
     # Read PDF files
     fl300_content = await fl300.read()
     fl311_content = await fl311.read() if fl311 else None
@@ -3495,108 +3490,14 @@ async def extract_case_from_forms(
             allowed={PDF_TYPE},
         )
 
-    # Build extraction prompt
-    extraction_prompt = """You are an expert at extracting structured data from California Judicial Council family law forms.
+    # The forms are de-identified before the AI sees them (docs/DOC_REDACTION.md):
+    # labelled text + redacted page images go out, never the PDFs themselves.
+    from app.services.court_form_extraction import extract_case_forms
+    from app.services.doc_redaction import DocRedactionError
 
-Extract the following information from the provided FL-300 (Request for Order) and optionally FL-311 (Child Custody Application) PDF forms:
-
-Return a JSON object with this exact structure:
-{
-    "case_number": "string or null - the court case number if present",
-    "court_county": "string - the California county",
-    "filing_date": "string in YYYY-MM-DD format or null",
-    "petitioner_name": "string - full name of petitioner/requesting party",
-    "petitioner_email": "string or null - email if present",
-    "petitioner_address": "string or null - address if present",
-    "respondent_name": "string - full name of respondent/other party",
-    "respondent_email": "string or null - email if present",
-    "respondent_address": "string or null - address if present",
-    "children": [
-        {
-            "name": "string - child's full name",
-            "date_of_birth": "string in YYYY-MM-DD format or null",
-            "age": number or null
-        }
-    ],
-    "legal_custody_request": "string describing legal custody arrangement requested",
-    "physical_custody_request": "string describing physical custody arrangement requested",
-    "visitation_schedule": "string describing visitation schedule if specified",
-    "additional_requests": "string with any other requests or orders sought"
-}
-
-Be precise and extract exactly what's in the forms. If information is not present or unclear, use null.
-For children, extract all children listed in the forms.
-"""
-
+    redaction_notice = None
     try:
-        # Try using Claude to extract data
-        client = get_anthropic()
-
-        # Build message content with PDFs
-        content = []
-
-        # Add FL-300 PDF
-        content.append({
-            "type": "document",
-            "source": {
-                "type": "base64",
-                "media_type": "application/pdf",
-                "data": base64.standard_b64encode(fl300_content).decode("utf-8"),
-            },
-        })
-        content.append({
-            "type": "text",
-            "text": "This is the FL-300 (Request for Order) form."
-        })
-
-        # Add FL-311 if provided
-        if fl311_content:
-            content.append({
-                "type": "document",
-                "source": {
-                    "type": "base64",
-                    "media_type": "application/pdf",
-                    "data": base64.standard_b64encode(fl311_content).decode("utf-8"),
-                },
-            })
-            content.append({
-                "type": "text",
-                "text": "This is the FL-311 (Child Custody and Visitation Application) form."
-            })
-
-        content.append({
-            "type": "text",
-            "text": extraction_prompt
-        })
-
-        # Call Claude (vision-capable model for reading the scanned form)
-        response = await asyncio.to_thread(
-            client.messages.create,
-            model="claude-sonnet-4-6",
-            max_tokens=4096,
-            messages=[
-                {
-                    "role": "user",
-                    "content": content
-                }
-            ]
-        )
-
-        # Parse response
-        response_text = response.content[0].text
-
-        # Try to extract JSON from response
-        # Handle cases where Claude wraps JSON in markdown code blocks
-        if "```json" in response_text:
-            json_start = response_text.find("```json") + 7
-            json_end = response_text.find("```", json_start)
-            response_text = response_text[json_start:json_end].strip()
-        elif "```" in response_text:
-            json_start = response_text.find("```") + 3
-            json_end = response_text.find("```", json_start)
-            response_text = response_text[json_start:json_end].strip()
-
-        extracted_data = json.loads(response_text)
+        extracted_data = await extract_case_forms(fl300_content, fl311_content)
 
         return {
             "success": True,
@@ -3605,8 +3506,13 @@ For children, extract all children listed in the forms.
         }
 
     except Exception as e:
-        # Log the error but try PDF form field extraction as fallback
-        logger.warning("ARIA extraction failed: %s", e, exc_info=True)
+        if isinstance(e, DocRedactionError):
+            # Nothing was sent. Keep the user-facing message; log the reason code only.
+            redaction_notice = str(e)
+            logger.warning("Court form extraction not sent to AI: %s %s", e.reason, e.counts)
+        else:
+            # Log the error but try PDF form field extraction as fallback
+            logger.warning("ARIA extraction failed: %s", type(e).__name__)
 
         # Try to extract from PDF form fields directly using pypdf
         try:
@@ -3727,13 +3633,26 @@ For children, extract all children listed in the forms.
                     if val and val != '/Off':
                         extracted_data["legal_custody_request"] = "Joint legal custody to both parents"
 
-            logger.debug("PDF form field extraction successful: %s", extracted_data)
+            logger.debug("PDF form field extraction successful")
 
-            return {
+            if redaction_notice and not extracted_data["petitioner_name"] and not children:
+                # A scan (no fillable fields) that could not be read safely:
+                # say so instead of returning an empty "success".
+                return {
+                    "success": False,
+                    "extraction_method": "manual",
+                    "error": redaction_notice,
+                    "data": extracted_data,
+                }
+
+            result = {
                 "success": True,
                 "extraction_method": "pdf_fields",
                 "data": extracted_data,
             }
+            if redaction_notice:
+                result["notice"] = redaction_notice
+            return result
 
         except Exception as pdf_err:
             logger.warning("PDF field extraction also failed: %s", pdf_err, exc_info=True)
@@ -3741,7 +3660,7 @@ For children, extract all children listed in the forms.
             return {
                 "success": False,
                 "extraction_method": "manual",
-                "error": "Extraction failed. Manual entry required.",
+                "error": redaction_notice or "Extraction failed. Manual entry required.",
                 "data": {
                     "case_number": None,
                     "court_county": "California",

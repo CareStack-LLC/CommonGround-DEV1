@@ -57,8 +57,9 @@ async def ctx(monkeypatch):
     await db.commit()
     await feature_flags.set_flag(db, fam.id, "schedule_v2", True, None)
 
-    async def fake_extract(self, content, mime):
+    async def fake_extract(self, content, mime, known=None):
         assert mime == "application/pdf"
+        assert known is not None and known.children  # the family's known values are loaded
         return CustodyOrderExtraction(**FL311), dict(FL311)
 
     monkeypatch.setattr(CustodyExtractionService, "extract_document", fake_extract)
@@ -151,16 +152,20 @@ async def test_intake_requires_the_family_flag(ctx):
     assert r.status_code == 403
 
 
-def test_document_parts_for_each_format():
+@pytest.mark.asyncio
+async def test_redacted_parts_for_each_format():
+    """Every format goes through redaction; raw bytes / raw PDFs are never a part."""
+    from app.services.doc_redaction import DocRedactionError
+
     svc = CustodyExtractionService.__new__(CustodyExtractionService)
-    pdf = svc._document_parts(_pdf_bytes(), "application/pdf")
-    assert any(p["type"] == "image" for p in pdf)
-    assert any("Text layer" in p.get("text", "") for p in pdf)
-    img = svc._document_parts(b"\xff\xd8\xff fake", "image/jpeg")
-    assert img[0]["source"]["media_type"] == "image/jpeg"
-    assert img[0]["source"]["type"] == "base64"
+    pdf, _ = await svc._redacted_parts(_pdf_bytes(), "application/pdf")
+    assert any(p["type"] == "image" and p["source"]["media_type"] == "image/png" for p in pdf)
+    assert any("De-identified text" in p.get("text", "") for p in pdf)
+    assert not any(p["type"] == "document" for p in pdf)
+    with pytest.raises(DocRedactionError):  # an unreadable image is not sent
+        await svc._redacted_parts(b"\xff\xd8\xff fake", "image/jpeg")
     with pytest.raises(ValueError):
-        svc._document_parts(b"x", "text/plain")
+        await svc._redacted_parts(b"x", "text/plain")
 
 
 # ---------------------------------------------------------------------------
