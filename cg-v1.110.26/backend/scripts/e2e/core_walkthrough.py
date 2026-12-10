@@ -747,7 +747,8 @@ async def section_account(ctx):
     # Settings > Account uses the 30-day scheduled deletion.
     r = g.post("/users/request-deletion")
     check(r.status_code == 200 and r.json().get("deletion_scheduled"), "co-parent schedules deletion", r.text[:200])
-    exp = (date.today() + timedelta(days=30)).isoformat()
+    # The server schedules in UTC; this machine's local date can be a day behind.
+    exp = (datetime.utcnow().date() + timedelta(days=30)).isoformat()
     check(r.json().get("deletion_date") == exp, "deletion date is 30 days out", r.text[:200])
     check(g.get("/auth/me").status_code == 200, "account still usable during grace period")
     from app.services import retention
