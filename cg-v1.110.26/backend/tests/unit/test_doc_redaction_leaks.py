@@ -83,6 +83,13 @@ class Recorder:
         return self._answer(kw)
 
 
+@pytest.fixture(autouse=True)
+def _dummy_ai_key(monkeypatch):
+    """The fake client below is only reached when a key is configured (CI has none)."""
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "test-key-not-real", raising=False)
+
+
 def payload_texts(kw):
     out = [kw["system"]] if isinstance(kw.get("system"), str) else []
     for msg in kw["messages"]:
