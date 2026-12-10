@@ -47,6 +47,12 @@ PATTERNS: List[Tuple[str, "re.Pattern[str]", int]] = [
                        rf"\s*[:\-]?\s*(?:is\s+|on\s+)?({DATE})", re.I), 1),
     ("CASE_NUMBER", re.compile(r"\bCASE[ \t]*(?:NUMBER|NO\b\.?|#)[ \t]*:?[ \t]*#?[ \t]*"
                                r"((?=[A-Z0-9\-/.]*\d)(?!FL-\d{3}\b)[A-Z0-9][A-Z0-9\-/.]{2,24}[A-Z0-9])", re.I), 1),
+    # other courts' wording: "Docket No.", "Cause No.", "Index No.", Hawaii "FC-D No.", "File No." ...
+    ("CASE_NUMBER", re.compile(r"(?<![A-Za-z])(?:DOCKET|CAUSE|CIVIL|INDEX|MATTER|FILE|ACTION|FC-?[A-Z]{1,3}|D\.?R\.?)"
+                               r"[ \t]*(?:NUMBER|NO\b\.?|#)[ \t]*:?[ \t]*#?[ \t]*"
+                               r"((?=[A-Z0-9\-/.]*\d)(?!FL-\d{3}\b)[A-Z0-9][A-Z0-9\-/.]{2,24}[A-Z0-9])", re.I), 1),
+    # digit-led court formats such as 1FDV-24-0000317
+    ("CASE_NUMBER", re.compile(r"(?<![A-Za-z0-9\-])\d{1,2}[A-Z]{2,6}-\d{2,4}-\d{4,8}(?![A-Za-z0-9])"), 0),
     ("CASE_NUMBER", re.compile(r"(?<![A-Za-z0-9\-])\d{2}[A-Z]{2,6}\d{4,8}(?![A-Za-z0-9])"), 0),
     ("CASE_NUMBER", re.compile(r"(?<![A-Za-z0-9\-])[A-Z]{1,4}-?\d{2}-\d{4,8}(?![A-Za-z0-9])"), 0),
     ("CASE_NUMBER", re.compile(r"(?<![A-Za-z0-9\-])[A-Z]{2,3}\d{6,8}(?![A-Za-z0-9])"), 0),
