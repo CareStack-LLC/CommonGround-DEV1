@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Iterable, List, Optional
 
-from .lexicon import AMBIGUOUS_NAMES, COMMON_WORDS, MONTH_NAMES, edit_distance_le1
+from .lexicon import AMBIGUOUS_NAMES, COMMON_WORDS, MONTH_NAMES, STATE_NAMES, edit_distance_le1
 from .model import Hit, KnownEntities, KnownPerson, Page, norm_text
 
 _B = r"(?<![A-Za-z0-9])"
@@ -52,14 +52,14 @@ def _single(t: str) -> str:
     bare = norm_text(t.strip())
     if len(bare) < 2:
         return ""
-    if len(bare) <= 3 or bare.lower() in AMBIGUOUS_NAMES or bare.upper() in COMMON_WORDS:
+    if len(bare) <= 2 or bare.lower() in AMBIGUOUS_NAMES or bare.upper() in COMMON_WORDS:
         forms = {bare[:1].upper() + bare[1:].lower(), bare.upper(), bare}
         forms.discard(bare.lower())
         return _B + "(?-i:" + "|".join(sorted(re.escape(f) for f in forms)) + ")" + _E
     return _B + _tok(bare) + _E
 
 
-_MID = r"(?:\s+(?!(?:and|or|vs?|versus)\b)(?-i:[A-Z])[A-Za-z'\-]*\.?){0,2}?"
+_MID = r"(?:\s+(?!(?:and|or|vs?|versus)\b)\"?(?-i:[A-Z])[A-Za-z'\-]*\.?\"?){0,2}?"
 
 
 def clean_name_tokens(tokens: Iterable[str]) -> List[str]:
@@ -99,6 +99,17 @@ def person_matchers(tokens: List[str], *, person: Optional[KnownPerson] = None, 
         else:
             add(_single(first), "single")
             add(_single(last), "surname", surname_kind)
+            for mid in toks[1:-1]:  # middle names and nicknames written inside the name
+                if len(mid) >= 3:
+                    add(_single(mid), "single")
+        # each half of a hyphenated / apostrophised name on its own (Delacroix-Nwosu -> Nwosu)
+        for i, t in enumerate(toks):
+            parts = [x for x in re.split(r"[-' ]", norm_text(t)) if x]
+            if len(parts) > 1:
+                for part in parts:
+                    if len(part) >= 3:
+                        is_last = len(toks) > 1 and i == len(toks) - 1
+                        add(_single(part), "surname" if is_last else "single", surname_kind if is_last else kind)
     for name in extra:
         for piece in clean_name_tokens([name]):
             add(_single(piece), "single")
@@ -131,20 +142,80 @@ def phone_regex(digits10: str) -> str:
     return rf"(?<!\d)(?:\+?1[\s.\-]?)?\(?{a}\)?[\s.\-]*{b}[\s.\-]*{c}(?!\d)"
 
 
-def address_regex(addr: str) -> str:
-    toks = re.findall(r"[A-Za-z0-9]+", norm_text(addr))
+_UNIT_WORDS = {"apartment", "apt", "unit", "suite", "ste", "no", "number", "bldg", "building"}
+_STATE_EQUIV = {}
+for _abbr, _name in STATE_NAMES.items():
+    _alts = [_abbr, r"\s+".join(_name.split())]
+    _STATE_EQUIV[_abbr.lower()] = _alts
+_STATE_BY_NAME = {name.lower(): abbr for abbr, name in STATE_NAMES.items()}
+
+
+def _address_tokens(addr: str) -> List[str]:
+    text = norm_text(addr)
+    for name, abbr in _STATE_BY_NAME.items():  # "California" and "CA" are the same token
+        text = re.sub(rf"(?<![A-Za-z]){name}(?![A-Za-z])", abbr, text, flags=re.I)
+    return re.findall(r"[A-Za-z0-9]+", text)
+
+
+def _address_rx(toks: List[str]) -> str:
+    parts = []
+    sep = r"[\s,.#\-]*"
+    for i, t in enumerate(toks):
+        low = t.lower()
+        if low in _UNIT_WORDS:  # Apt 3B / Apartment 3B / Unit 3B / #3B / 3B
+            parts.append("(?:(?:" + "|".join(sorted(_UNIT_WORDS)) + r")\b" + sep + ")?")
+            continue
+        grp = _EQUIV.get(low)
+        if grp:
+            parts.append("(?:" + "|".join(grp) + ")" + sep)
+        elif i > 0 and low in _STATE_EQUIV:
+            parts.append("(?:" + "|".join(_STATE_EQUIV[low]) + ")" + sep)
+        else:
+            parts.append(re.escape(t) + sep)
+    body = "".join(parts)
+    while body.endswith(sep):
+        body = body[: -len(sep)]
+    return _B + body + _E
+
+
+def address_regexes(addr: str) -> List[tuple]:
+    """(kind, regex) for a known address: the whole address, the street line on
+    its own, and the pieces that identify it by themselves (ZIP, house number,
+    street name). Abbreviations and spelled-out words match each other."""
+    toks = _address_tokens(addr)
     if len("".join(toks)) < 6 or len(toks) < 2:
-        return ""
+        return []
     if not any(ch.isdigit() for ch in addr):
         # a place name with no street number ("Lincoln Elementary"): skip ones made
         # only of everyday words ("at school", "police station"), which are not personal
         if len("".join(toks)) < 8 or all(t.upper() in COMMON_WORDS for t in toks):
-            return ""
-    parts = []
-    for t in toks:
-        grp = _EQUIV.get(t.lower())
-        parts.append("(?:" + "|".join(grp) + ")" if grp else re.escape(t))
-    return _B + r"[\s,.#\-]*".join(parts) + _E
+            return []
+        return [("ADDRESS", _address_rx(toks))]
+    out = [("ADDRESS", _address_rx(toks))]
+    segments = [seg for seg in norm_text(addr).split(",") if seg.strip()]
+    street = _address_tokens(segments[0]) if segments else []
+    if len(segments) > 1 and len(street) >= 2 and any(ch.isdigit() for ch in segments[0]):
+        out.append(("ADDRESS", _address_rx(street)))
+        unit = _address_tokens(segments[1])
+        if unit and (unit[0].lower() in _UNIT_WORDS or any(ch.isdigit() for ch in segments[1])) and len(segments) > 2:
+            out.append(("ADDRESS", _address_rx(street + unit)))
+    if street and street[0].isdigit():
+        if len(street[0]) >= 4:
+            out.append(("ADDRESS", r"(?<![\d\-/.$:])" + street[0] + r"(?![\d\-/:]|\.\d)"))
+        for t in street[1:]:
+            low = t.lower()
+            if len(t) >= 5 and low not in _EQUIV and low not in _UNIT_WORDS and t.upper() not in COMMON_WORDS \
+                    and not t.isdigit():
+                out.append(("ADDRESS", _single(t)))
+    m = re.search(r"(?<!\d)(\d{5})(?:-(\d{4}))?\s*$", norm_text(addr))
+    if m:
+        out.append(("ZIP", r"(?<![\d\-])" + m.group(1) + r"(?:\s?-\s?\d{4})?(?![\d])"))
+    return [(k, rx) for k, rx in out if rx]
+
+
+def address_regex(addr: str) -> str:
+    rx = address_regexes(addr)
+    return rx[0][1] if rx else ""
 
 
 class KnownMatchers:
@@ -195,9 +266,8 @@ class KnownMatchers:
             self.matchers.append(Matcher(re.compile(rx, re.I), "EMAIL", "email"))
 
     def _address(self, ad: str):
-        rx = address_regex(ad or "")
-        if rx:
-            self.matchers.append(Matcher(re.compile(rx, re.I), "ADDRESS", "address"))
+        for kind, rx in address_regexes(ad or ""):
+            self.matchers.append(Matcher(re.compile(rx, re.I), kind, "address"))
 
     def find(self, page: Page, doc: int = 0) -> List[Hit]:
         hits = []

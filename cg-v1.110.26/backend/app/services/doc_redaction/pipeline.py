@@ -90,6 +90,31 @@ class RedactionResult:
         return f"<RedactionResult docs={len(self.documents)} stats={dict(self.stats)}>"
 
 
+def _whole_name_token(norm: str, s: int, e: int) -> Tuple[int, int]:
+    """When part of a hyphenated / apostrophised name matched, cover the whole
+    word: "Rourke" in O'Rourke, "Nwosu" in Delacroix-Nwosu. A possessive 's is left."""
+    n = len(norm)
+    while e + 1 < n and norm[e] in "'-" and norm[e + 1].isalpha():
+        j = e + 1
+        while j < n and norm[j].isalpha():
+            j += 1
+        if norm[e] == "'" and norm[e + 1:j].lower() == "s":
+            break
+        e = j
+    while s >= 2 and norm[s - 1] in "'-" and norm[s - 2].isalpha():
+        j = s - 1
+        while j > 0 and norm[j - 1].isalpha():
+            j -= 1
+        s = j
+    return s, e
+
+
+def _widen_names(page: Page, hits: List[Hit]) -> None:
+    for h in hits:
+        if h.kind in ("PERSON", "SURNAME"):
+            h.start, h.end = _whole_name_token(page.norm, h.start, h.end)
+
+
 def _cluster(hits: List[Hit]) -> List[Tuple[Hit, List[Hit], int, int]]:
     """Merge overlapping hits on one page. Returns (winner, members, start, end);
     the covered span is the union, the label comes from the winner."""
@@ -189,6 +214,7 @@ def _redact_documents(docs: Sequence[Tuple[bytes, str]], known: Optional[KnownEn
                         person = matchers.person_for(page.norm[h.start:h.end])
                         if person is not None:
                             labels.hint_role(person, h.role)
+                _widen_names(page, hits)
                 per_page[(di, page.index)] = hits
 
         def label_all() -> Dict[Tuple[int, int], List[Tuple[Hit, int, int]]]:
@@ -210,25 +236,31 @@ def _redact_documents(docs: Sequence[Tuple[bytes, str]], known: Optional[KnownEn
             return clustered
 
         label_all()
-        # 3. second pass: every other mention of a person found by context
-        prop = labels.propagation_matchers()
-        if prop:
+        # 3. propagation, repeated until nothing new is learned: every other
+        #    mention of each person found by context (any of their name words),
+        #    and of every value already in the map (same value -> same label)
+        seen_rx: set = set()
+        spans_by_page = {}
+        for _round in range(4):
+            fresh: List[Tuple[Any, str, str, Optional[str]]] = []
+            for m, label in labels.propagation_matchers():
+                fresh.append((m.regex, m.kind, label, m.role))
+            for e in list(labels.entries.values()):
+                for sfc in e.surfaces:
+                    rx = _literal_regex(e.kind, sfc)
+                    if rx is not None:
+                        fresh.append((rx, e.kind, e.label, None))
+            fresh = [f for f in fresh if (f[0].pattern, f[2]) not in seen_rx]
+            if not fresh and spans_by_page:
+                break
+            seen_rx.update((f[0].pattern, f[2]) for f in fresh)
             for (di, pi), hits in per_page.items():
                 page = doc_pages[di][pi]
-                for m, label in prop:
-                    for mt in m.regex.finditer(page.norm):
-                        hits.append(Hit(di, pi, mt.start(), mt.end(), m.kind, "propagated", role=m.role, label=label))
-        # ... and of every other value already in the map (same value -> same label)
-        literals = [(e.label, rx) for e in list(labels.entries.values()) for sfc in e.surfaces
-                    for rx in [_literal_regex(e.kind, sfc)] if rx is not None]
-        if literals:
-            for (di, pi), hits in per_page.items():
-                page = doc_pages[di][pi]
-                for label, rx in literals:
-                    kind = labels.entries[label].kind
+                for rx, kind, label, role in fresh:
                     for mt in rx.finditer(page.norm):
-                        hits.append(Hit(di, pi, mt.start(), mt.end(), kind, "propagated", label=label))
-        spans_by_page = label_all()
+                        hits.append(Hit(di, pi, mt.start(), mt.end(), kind, "propagated", role=role, label=label))
+                _widen_names(page, hits)
+            spans_by_page = label_all()
 
         # 4. pseudonymised text
         result_docs: List[RedactedDocument] = []

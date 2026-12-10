@@ -5,7 +5,7 @@ import re
 from collections import Counter
 from typing import List, Tuple
 
-from .lexicon import DATE, US_STATES
+from .lexicon import DATE, STATE_ANY
 from .model import Hit, Page, norm_text
 
 _SUFFIX_WORDS = ["Street", "St", "Avenue", "Ave", "Av", "Boulevard", "Blvd", "Road", "Rd", "Drive", "Dr",
@@ -23,9 +23,9 @@ _STREET = (rf"(?<![\w/\-:$.])\d{{1,6}}(?:-\d{{1,4}})?[A-Za-z]?[ \t]+"
 _UNIT = (r"(?:[ \t]*,?[ \t]*(?:Apt|APT|Apartment|APARTMENT|Suite|SUITE|Ste|STE|Unit|UNIT|Bldg|BLDG|Floor|FLOOR|"
          r"Rm|RM|Room|ROOM|No|NO|#)\.?[ \t]*#?[ \t]*[A-Za-z0-9\-]+(?![A-Za-z]))?")
 _CITY = r"(?:[A-Z][A-Za-z.'\-]*[ \t]){0,3}[A-Z][A-Za-z.'\-]*"
-_STZIP = rf"(?:,[ \t]*(?:{US_STATES})\b\.?(?:,?[ \t]+\d{{5}}(?:-\d{{4}})?(?!\d))?|[ \t]+(?:{US_STATES})[ \t]+\d{{5}}(?:-\d{{4}})?(?!\d))"
+_STZIP = rf"(?:,[ \t]*{STATE_ANY}\b\.?(?:,?[ \t]+\d{{5}}(?:-\d{{4}})?(?!\d))?|[ \t]+{STATE_ANY}[ \t]+\d{{5}}(?:-\d{{4}})?(?!\d))"
 ADDRESS_RE = re.compile(_STREET + _UNIT + rf"(?:[ \t]*,?[ \t\n]+{_CITY}{_STZIP})?")
-CITY_ST_ZIP_RE = re.compile(rf"(?<![A-Za-z]){_CITY},[ \t]*(?:{US_STATES})[ \t]+\d{{5}}(?:-\d{{4}})?(?!\d)")
+CITY_ST_ZIP_RE = re.compile(rf"(?<![A-Za-z]){_CITY},[ \t]*{STATE_ANY}[ \t]+\d{{5}}(?:-\d{{4}})?(?!\d)")
 PO_BOX_RE = re.compile(r"\bP\.?\s?O\.?\s*Box\s+\d+\b", re.I)
 
 # (kind, regex, group, needs_digit)
@@ -38,11 +38,11 @@ PATTERNS: List[Tuple[str, "re.Pattern[str]", int]] = [
     ("PHONE", re.compile(r"\b(?:TELEPHONE|PHONE|FAX|TEL|CELL|MOBILE)\b[^\n:\d]{0,14}:?[ \t]*"
                          r"(\(?\d{3}\)?[\d()\-. ]{3,12}\d)(?!\d)", re.I), 1),
     ("ADDRESS", ADDRESS_RE, 0),
-    ("ADDRESS", CITY_ST_ZIP_RE, 0),
     ("ADDRESS", PO_BOX_RE, 0),
     ("ZIP", re.compile(r"\bZIP(?:\s+CODE)?\s*:?\s*(\d{5}(?:-\d{4})?)(?!\d)", re.I), 1),
     ("ZIP", re.compile(r"\bCITY[^\n:]{0,24}\bZIP(?:\s+CODE)?\s*:[^\n\d]{0,40}?(\d{5}(?:-\d{4})?)(?!\d)", re.I), 1),
-    ("ZIP", re.compile(rf"\b(?:{US_STATES})[ \t]+(\d{{5}}(?:-\d{{4}})?)(?![\d\-])"), 1),
+    # a ZIP (or ZIP+4) after a state, abbreviated or spelled out, is always part of an address
+    ("ZIP", re.compile(rf"(?<![A-Za-z]){STATE_ANY}\.?,?[ \t\n]+(\d{{5}}(?:\s?-\s?\d{{4}})?)(?![\d\-])"), 1),
     ("DOB", re.compile(r"(?:\bD\.?O\.?B\b\.?|\bdate\s+of\s+birth|\bbirth\s?-?\s?date|\bbirthday|\bborn(?:\s+on)?)"
                        rf"\s*[:\-]?\s*(?:is\s+|on\s+)?({DATE})", re.I), 1),
     ("CASE_NUMBER", re.compile(r"\bCASE[ \t]*(?:NUMBER|NO\b\.?|#)[ \t]*:?[ \t]*#?[ \t]*"
@@ -61,25 +61,41 @@ PATTERNS: List[Tuple[str, "re.Pattern[str]", int]] = [
     ("ACCOUNT", re.compile(r"(?<![\d\-/.])\d{9,19}(?![\d\-/.])"), 0),
 ]
 
+# Long numbers written in groups (cards, accounts). OCR may split or mis-space
+# a group ("4417-8820-1 193-5506"), so this is checked by counting digits.
+_GROUPED = re.compile(r"(?<![\d\-/.$])\d{1,6}(?:[ ]?[\-.][ ]?\d{1,6}|[ ]\d{1,6}){2,7}(?![\d\-/])")
+
+
+def _grouped_numbers(text: str):
+    for m in _GROUPED.finditer(text):
+        groups = re.findall(r"\d+", m.group(0))
+        digits = sum(len(g) for g in groups)
+        if 12 <= digits <= 19 and sum(len(g) >= 3 for g in groups) >= 3 and re.search(r"[\-.]", m.group(0)):
+            yield m.start(), m.end()
+
+
+def _matches(text: str):
+    """(kind, start, end) for every pattern match in normalised text."""
+    for kind, rx, grp in PATTERNS:
+        for m in rx.finditer(text):
+            yield kind, m.start(grp), m.end(grp)
+    for s, e in _grouped_numbers(text):
+        yield "ACCOUNT", s, e
+
 
 def pattern_hits(page: Page, doc: int = 0) -> List[Hit]:
     hits = []
-    for kind, rx, grp in PATTERNS:
-        for m in rx.finditer(page.norm):
-            s, e = m.span(grp)
-            while e > s and page.norm[e - 1] in " \t\n.,;":
-                e -= 1
-            if e > s:
-                hits.append(Hit(doc, page.index, s, e, kind, "pattern"))
+    for kind, s, e in _matches(page.norm):
+        while e > s and page.norm[e - 1] in " \t\n.,;":
+            e -= 1
+        if e > s:
+            hits.append(Hit(doc, page.index, s, e, kind, "pattern"))
     return hits
 
 
 def scan_patterns(text: str) -> Counter:
     """Counts by type of pattern matches in ``text`` (used by the outbound check)."""
     found: Counter = Counter()
-    t = norm_text(text)
-    for kind, rx, _grp in PATTERNS:
-        n = sum(1 for _ in rx.finditer(t))
-        if n:
-            found[kind] += n
+    for kind, _s, _e in _matches(norm_text(text)):
+        found[kind] += 1
     return found

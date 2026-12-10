@@ -320,7 +320,7 @@ def context_hits(page: Page, doc: int = 0) -> List[Hit]:
             if not h or h.start != pos:
                 break
             hits.append(h)
-            nxt = re.compile(r"(?:[ ]?\([^)\n]{0,40}\))?(?:,[ ]born[^,;\n]{0,30})?[ ]?(?:,|,?[ ]and|&)[ ]").match(text, h.end)
+            nxt = re.compile(r"(?:[ ]?\([^)\n]{0,40}\))?(?:,[ ](?:born|DOB)[^,;\n]{0,30})?[ ]?(?:,|,?[ ]and|&)[ \n]").match(text, h.end)
             if not nxt:
                 break
             pos = nxt.end()

@@ -18,6 +18,23 @@ DATE_RE = re.compile(DATE, re.I)
 
 US_STATES = ("AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|"
              "NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY")
+STATE_NAMES = {
+    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California", "CO": "Colorado",
+    "CT": "Connecticut", "DE": "Delaware", "DC": "District of Columbia", "FL": "Florida", "GA": "Georgia",
+    "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "IA": "Iowa", "KS": "Kansas",
+    "KY": "Kentucky", "LA": "Louisiana", "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts",
+    "MI": "Michigan", "MN": "Minnesota", "MS": "Mississippi", "MO": "Missouri", "MT": "Montana",
+    "NE": "Nebraska", "NV": "Nevada", "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico",
+    "NY": "New York", "NC": "North Carolina", "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma",
+    "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina", "SD": "South Dakota",
+    "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont", "VA": "Virginia", "WA": "Washington",
+    "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming",
+}
+# a state as written: CA, California, CALIFORNIA
+STATE_ANY = ("(?:" + US_STATES + "|"
+             + "|".join(sorted((n.replace(" ", "[ ]") for name in STATE_NAMES.values()
+                                for n in (name, name.upper())), key=len, reverse=True)) + ")")
+
 
 # Words that are never (part of) a person's name when they follow a form label
 # or a title, and that must not be fuzzy-matched to a name on OCR pages.
@@ -73,9 +90,12 @@ law best bell hill field brooks rivers stone woods park parks day banks page chu
 bishop pope church cook baker carter fisher hunter mason miller porter potter taylor walker
 """.split())
 
-_TOK = (r"(?:[A-Z][a-z]*(?:[A-Z][a-z]+)+|[A-Z][a-z]+(?:[-'](?!s\b)[A-Z]?[a-z]+)*"
-        r"|[A-Z]{2,}(?:[-'][A-Z]+)*|[A-Z]\.?(?![A-Za-z]))")
-NAME = rf"{_TOK}(?:,?[ ]{_TOK}){{0,5}}"
+# one name word: Doe, McDonald, O'Rourke, Delacroix-O'Rourke, DOE, O'ROURKE, or an initial
+_P = r"(?:[A-Z]'[A-Z][a-z]+|[A-Z][a-z]*(?:[A-Z][a-z]+)+|[A-Z][a-z]+)"
+_C = r"(?:[A-Z]'[A-Z]+|[A-Z]{2,})"
+_TOK = rf"(?:{_P}(?:[-'](?!s\b)(?:{_P}|[a-z]+))*|{_C}(?:[-']{_C})*|[A-Z]\.?(?![A-Za-z']))"
+# words separated by one space; a quoted nickname may sit inside: Bartholomew "Bart" O'Rourke
+NAME = rf"{_TOK}(?:,?[ ]{_TOK}|[ ]\"{_TOK}\"){{0,5}}"
 NAME_RE = re.compile(NAME)
 _TOKEN_RE = re.compile(_TOK)
 _SUFFIXES = {"JR", "SR", "II", "III", "IV"}

@@ -39,9 +39,15 @@ Not covered yet (phase 2): see the end of this file.
      parents' phones, emails and addresses, exchange locations, school name,
      the stored case number, and the attorney / judge / therapist names we hold.
      Loaded by `family_context.py`. On scanned pages a word one letter away
-     from a known name is treated as that name.
-   - **Patterns**: SSN, phone, email, street address, PO box, "City, ST ZIP",
-     ZIP code, driver licence / ID numbers, account and card numbers, court
+     from a known name is treated as that name. Matching ignores case,
+     accents and apostrophe / dash variants (' ’ ʼ ` - – —). Each name word
+     also matches alone, including each half of a hyphenated or apostrophised
+     surname, and a partial match covers the whole word. A known address
+     matches spelled-out or abbreviated (West / W., Boulevard / Blvd,
+     Apartment / Apt / #, California / CA), as the street line alone, and by
+     its ZIP, house number (4+ digits) and street name.
+   - **Patterns**: SSN, phone, email, street address, PO box, a ZIP (or ZIP+4)
+     after a state name or abbreviation, long numbers written in groups, driver licence / ID numbers, account and card numbers, court
      case numbers, state bar numbers, and dates labelled as a birth date.
    - **Context** for people we do not know: values after form labels
      (PETITIONER:, RESPONDENT:, OTHER PARENT/PARTY:, ATTORNEY FOR, NAME:,
@@ -70,7 +76,10 @@ Not covered yet (phase 2): see the end of this file.
    are sent, never the file.
 5. **Check before sending (fail closed).** The outbound text, and the text
    re-read from the redacted PDF, are scanned again for every known value,
-   every pattern and every value in the label map. Each box is sampled to
+   every pattern and every value in the label map. That includes each known
+   or learned name word on its own, the ZIP / house number / street name of
+   known addresses, and phones, case numbers, SSNs and account numbers in
+   any grouping (digits only, spaces, dashes). Each box is sampled to
    confirm it is black. The final message is checked once more
    (`RedactionResult.guard`), which also refuses raw PDF blocks and any image
    it did not produce. Any hit: nothing is sent.
@@ -138,6 +147,14 @@ There is no setting, in any environment, that does.
 
 ## Limits (read before relying on this)
 
+- **Without known values, an unlinked nickname gets through.** On the
+  FL-300 / FL-311 path nothing is known about the family. Every name word
+  learned from a caption, label, birth cue ("Name (born ...)", "Name, DOB"),
+  role word or quoted nickname ("Bartholomew "Bart" O'Rourke") is then
+  removed everywhere. A nickname that never appears next to a detected name
+  ("Zozo" for a child only ever written as "Zoe ...") cannot be learned and
+  reaches the AI. With the family's known values (including preferred names)
+  this does not happen.
 - **Unknown third-party names are best effort.** A name is found only if we
   hold it, or if a label, title, role word or table gives it away. A
   grandparent, new partner or teacher named in the middle of a sentence with

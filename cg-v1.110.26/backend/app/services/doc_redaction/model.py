@@ -54,10 +54,11 @@ class RedactionDisabledError(DocRedactionError):
     )
 
 
-_QUOTES = {c: "'" for c in "‘’‚′`´"}
-_QUOTES.update({c: '"' for c in "“”„″"})
-_QUOTES.update({c: "-" for c in "‐‑‒–—−"})
-_QUOTES[" "] = " "
+# apostrophe look-alikes, including what PDF fonts and OCR turn U+2019 into
+_QUOTES = {c: "'" for c in "\u2018\u2019\u201a\u2032`\u00b4\u02bc\u02b9\u00b7\uff07\u201b\ufffd"}
+_QUOTES.update({c: '"' for c in "\u201c\u201d\u201e\u2033\u00ab\u00bb"})
+_QUOTES.update({c: "-" for c in "\u2010\u2011\u2012\u2013\u2014\u2212"})
+_QUOTES["\u00a0"] = " "
 
 
 def norm_char(c: str) -> str:

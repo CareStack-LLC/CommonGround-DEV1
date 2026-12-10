@@ -229,10 +229,9 @@ class LabelMap:
         for e in list(self.entries.values()):
             if e.kind != "PERSON" or e.known is not None or not e.tokens:
                 continue
-            first_alone = e.role in ("child", "petitioner", "respondent", "other_party")
+            # every name word we learned (first, middle, nickname, surname, each half
+            # of a hyphenated name) is covered wherever else it appears
             for m in person_matchers(e.tokens, role=e.role, singles=True):
-                if m.variant == "single" and len(e.tokens) >= 2 and not first_alone:
-                    continue
                 out.append((m, "" if m.kind == "SURNAME" else e.label))
         return out
 
