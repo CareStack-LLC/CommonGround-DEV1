@@ -2,7 +2,11 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Install system dependencies (including WeasyPrint requirements)
+# Install system dependencies (including WeasyPrint requirements).
+# tesseract-ocr-eng = Tesseract's English language data. Scanned court
+# documents are OCR'd locally (inside PyMuPDF, no cloud OCR) so personal
+# details can be removed before AI extraction; without this data scans are
+# refused, never sent unredacted (docs/DOC_REDACTION.md).
 RUN apt-get update && apt-get install -y \
     gcc \
     postgresql-client \
@@ -14,7 +18,9 @@ RUN apt-get update && apt-get install -y \
     libffi-dev \
     libglib2.0-0 \
     fonts-liberation \
-    && rm -rf /var/lib/apt/lists/*
+    tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/* \
+    && ls /usr/share/tesseract-ocr/*/tessdata/eng.traineddata
 
 # Install from the fully pinned lock so every build is reproducible —
 # unpinned installs let prod silently jump framework versions (fastapi
