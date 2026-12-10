@@ -208,3 +208,25 @@ async def test_dry_run_writes_nothing(db):
     ag = (await db.execute(select(Agreement).where(Agreement.id == ag_id))).scalar_one()
     assert schedule_sync.load_rules(ag) is None
     assert not (await db.execute(select(CustodyInterval))).scalars().all()
+
+
+@pytest.mark.asyncio
+async def test_legacy_day_record_backfill_follows_the_real_schedule(db):
+    """custody-time /backfill used a fixed 2026-01-01 reference week; now the plan."""
+    from app.models.custody_day_record import CustodyDayRecord
+    from app.services.custody_time import CustodyTimeService
+
+    a, b, fam, kid, ag = await _legacy_agreement_family(db, "week_on_week_off")
+    legacy = await _instances(db, fam)
+    first = _local(min(i.scheduled_time for i, _ in legacy))  # first legacy handoff (Monday 6 PM)
+    start = first.date() - timedelta(days=3)
+    n = await CustodyTimeService.backfill_from_schedule(db, fam.id, kid.id, start, start + timedelta(days=27))
+    await db.commit()
+    assert n == 28
+    recs = {r.record_date: r.custodial_parent_id for r in (await db.execute(
+        select(CustodyDayRecord).where(CustodyDayRecord.child_id == kid.id))).scalars()}
+    # The custody week turns over on the handoff day, every 7 days.
+    d0 = first.date()
+    assert recs[d0] != recs[d0 - timedelta(days=1)]
+    assert all(recs[d0 + timedelta(days=k)] == recs[d0] for k in range(7))
+    assert recs[d0 + timedelta(days=7)] == recs[d0 - timedelta(days=1)]
