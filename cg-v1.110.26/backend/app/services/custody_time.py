@@ -737,6 +737,39 @@ class CustodyTimeService:
     # =========================================================================
 
     @staticmethod
+    async def _planned_overnights(db: AsyncSession, family_file, start_date: date, end_date: date):
+        """{local date: parent id} from the family's schedule rules, or None."""
+        from datetime import time as _time
+        from datetime import timezone as _tz
+        from zoneinfo import ZoneInfo
+
+        from app.services.schedule_engine import backfill as _backfill
+        from app.services.schedule_engine import generate, parent_on
+        from app.services.schedule_engine import sync as _sync
+
+        tz = await _sync.resolve_family_timezone(db, family_file)
+        _, rules = await _sync.active_schedule(db, family_file)
+        if rules is None:
+            agreement = await _backfill._active_agreement(db, family_file)
+            if agreement is not None:
+                rules, _, _ = await _backfill._from_agreement(db, family_file, agreement, tz)
+            if rules is None and family_file.parent_b_id:
+                rules, _, _ = await _backfill._from_recurring(db, family_file, tz, datetime.utcnow())
+        if rules is None:
+            return None
+        sched = generate(rules, start_date - timedelta(days=1), end_date + timedelta(days=2))
+        ids = {"A": family_file.parent_a_id, "B": family_file.parent_b_id}
+        zone = ZoneInfo(tz)
+        out = {}
+        d = start_date
+        while d <= end_date:
+            night = datetime.combine(d, _time(23, 0)).replace(tzinfo=zone).astimezone(_tz.utc).replace(tzinfo=None)
+            who = parent_on(sched, night)
+            out[d] = ids.get(who) if who else None
+            d += timedelta(days=1)
+        return out
+
+    @staticmethod
     async def backfill_from_schedule(
         db: AsyncSession,
         family_file_id: str,
@@ -768,17 +801,21 @@ class CustodyTimeService:
         if not family_file:
             return 0
 
-        # Get schedule pattern
+        # Who has the child each night comes from the family's real schedule:
+        # the schedule-engine rules (stored, or derived from the agreement /
+        # recurring handoffs exactly as the v2 switch-over does). Only with no
+        # schedule at all do we fall back to a plain alternating-weeks guess,
+        # anchored on when the family started - not a fixed 2026-01-01, which
+        # put half of all families on the wrong week.
+        planned = await CustodyTimeService._planned_overnights(db, family_file, start_date, end_date)
         schedule_pattern, _, _ = await CustodyTimeService.get_agreed_schedule_percentages(
             db, family_file_id
         )
 
         created_count = 0
         current_date = start_date
-
-        # Determine starting parent based on a reference date
-        # For simplicity, we'll alternate based on week number
-        reference_date = date(2026, 1, 1)  # A known reference point
+        reference_date = (family_file.created_at.date() if family_file.created_at else start_date)
+        reference_date -= timedelta(days=reference_date.weekday())  # that week's Monday
 
         while current_date <= end_date:
             # Check if record already exists
@@ -799,9 +836,13 @@ class CustodyTimeService:
             day_of_week = current_date.weekday()  # 0=Monday, 6=Sunday
 
             # Calculate custodial parent based on pattern
-            custodial_parent_id = None
+            custodial_parent_id = planned.get(current_date) if planned is not None else None
 
-            if schedule_pattern in ["week_on_week_off", "alternating_weeks"]:
+            if planned is not None:
+                if custodial_parent_id is None:  # outside the plan: leave it unknown
+                    current_date += timedelta(days=1)
+                    continue
+            elif schedule_pattern in ["week_on_week_off", "alternating_weeks"]:
                 # Alternating weeks
                 custodial_parent_id = family_file.parent_a_id if weeks_since_ref % 2 == 0 else family_file.parent_b_id
 

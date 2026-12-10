@@ -28,6 +28,7 @@ from app.models.custody_interval import CustodyInterval
 from app.models.family_file import FamilyFile
 
 OVERNIGHT = time(23, 0)
+MAX_REPLAY_DAYS = 400
 _NO_SWITCH = {"missed", "one_party_present"}
 
 
@@ -56,13 +57,32 @@ async def compute_days(
     lo = _utc(datetime.combine(start, time(0)), tz)
     hi = _utc(datetime.combine(end + timedelta(days=1), time(0)), tz)
 
+    # Where to start replaying handoffs: a missed handoff keeps the child with
+    # the other parent until the next COMPLETED one, however long ago that
+    # was. Replaying only 30 days showed a long withholding as "on plan".
+    last_completed = (
+        await db.execute(
+            select(CustodyExchangeInstance.scheduled_time)
+            .join(CustodyExchange, CustodyExchange.id == CustodyExchangeInstance.exchange_id)
+            .where(
+                CustodyExchange.family_file_id == family.id,
+                CustodyExchangeInstance.status == "completed",
+                CustodyExchangeInstance.scheduled_time < lo - timedelta(days=30),
+            )
+            .order_by(CustodyExchangeInstance.scheduled_time.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    replay_from = min(lo - timedelta(days=30), last_completed or lo - timedelta(days=MAX_REPLAY_DAYS))
+    replay_from = max(replay_from, lo - timedelta(days=MAX_REPLAY_DAYS))
+
     intervals = (
         await db.execute(
             select(CustodyInterval)
             .where(
                 CustodyInterval.family_file_id == family.id,
                 CustodyInterval.status == "active",
-                CustodyInterval.end_at > lo - timedelta(days=30),
+                CustodyInterval.end_at > replay_from - timedelta(days=1),
                 CustodyInterval.start_at < hi,
             )
             .order_by(CustodyInterval.start_at)
@@ -81,7 +101,7 @@ async def compute_days(
             .join(CustodyExchange, CustodyExchange.id == CustodyExchangeInstance.exchange_id)
             .where(
                 CustodyExchange.family_file_id == family.id,
-                CustodyExchangeInstance.scheduled_time >= lo - timedelta(days=30),
+                CustodyExchangeInstance.scheduled_time >= replay_from,
                 CustodyExchangeInstance.scheduled_time < hi,
                 CustodyExchangeInstance.status != "cancelled",
             )
@@ -93,7 +113,7 @@ async def compute_days(
     holder: Optional[str] = None  # actual holder while deviating from plan
     deviating = disputed = False
     i = 0
-    d = start - timedelta(days=30)  # warm up so a miss just before `start` carries in
+    d = min(start - timedelta(days=30), replay_from.replace(tzinfo=_tz.utc).astimezone(tz).date())
     while d < end:
         t = _utc(datetime.combine(d, OVERNIGHT), tz)
         method, confidence = DeterminationMethod.SCHEDULED.value, 80
@@ -105,7 +125,10 @@ async def compute_days(
                     method, confidence = DeterminationMethod.EXCHANGE_COMPLETED.value, 100
                 elif inst.status in _NO_SWITCH:
                     if not deviating:
-                        holder = series.from_parent_id
+                        # Custody did not change: the child stays with whoever
+                        # had them just before (the plan says who; the series'
+                        # "from" is only a fallback - legacy rows always say A).
+                        holder = planned_at(inst.scheduled_time - timedelta(seconds=1)) or series.from_parent_id
                     deviating = True
                     method, confidence = DeterminationMethod.MISSED_EXCHANGE.value, 90
                 elif inst.status == "disputed":

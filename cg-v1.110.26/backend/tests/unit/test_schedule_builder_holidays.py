@@ -80,3 +80,33 @@ async def test_activation_stores_builder_holidays_in_rules(db):
     rules = schedule_sync.load_rules(ag)
     assert rules is not None and [h.name for h in rules.holidays] == ["Christmas Day"]
     assert rules.holidays[0].assignment == "B"
+
+
+@pytest.mark.parametrize("start_text,first_day", [
+    ("Christmas Eve 10:00 PM", date(2027, 12, 24)),  # found by the simulation: was Dec 25 10 PM
+    ("the day before at 6 PM", date(2027, 12, 24)),
+    ("10:00 AM", date(2027, 12, 25)),
+])
+def test_holiday_that_starts_the_evening_before(start_text, first_day):
+    hol, _ = schedule_sync.builder_holiday_rules([
+        HolidayScheduleData(holiday_name="Christmas", arrangement="always_parent_b",
+                            start_time=start_text, end_time="6:00 PM"),
+    ])
+    rules = ScheduleRules(pattern="week_on_week_off", anchor_date=date(2027, 12, 6), timezone=TZ, holidays=hol)
+    sched = generate(rules, date(2027, 12, 20), date(2027, 12, 30))
+    win = [iv for iv in sched.intervals if iv.source == "holiday:Christmas"]
+    assert len(win) == 1
+    from zoneinfo import ZoneInfo
+
+    local_start = win[0].start.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo(TZ))
+    local_end = win[0].end.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo(TZ))
+    assert local_start.date() == first_day
+    assert local_end.date() == date(2027, 12, 25) and local_end.hour == 18
+
+
+def test_christmas_eve_itself_is_not_shifted():
+    hol, _ = schedule_sync.builder_holiday_rules([
+        HolidayScheduleData(holiday_name="Christmas Eve", arrangement="always_parent_a",
+                            start_time="12:00 PM", end_time="10:00 PM"),
+    ])
+    assert hol[0].start_offset_days == 0 and hol[0].day == 24

@@ -27,7 +27,8 @@ async def test_parent_sees_flags(ctx):
     await feature_flags.set_flag(ctx["db"], ctx["fam"].id, "expense_approval", True, None)
     out = await ep.get_family_features(ctx["fam"].id, current_user=ctx["a"], db=ctx["db"])
     assert out["features"]["expense_approval"] is True
-    assert out["features"]["schedule_v2"] is False
+    assert out["features"]["schedule_v2"] is True  # on by default since the closed beta
+    assert out["features"]["checkin_enforcement"] is False
 
 
 @pytest.mark.asyncio

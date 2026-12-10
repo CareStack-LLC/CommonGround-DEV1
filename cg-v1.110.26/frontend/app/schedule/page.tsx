@@ -484,6 +484,7 @@ function ScheduleContent() {
           event={selectedEvent}
           onClose={() => setSelectedEvent(null)}
           onRsvpUpdate={handleRsvpUpdate}
+          onChanged={handleRsvpUpdate}
         />
       )}
 

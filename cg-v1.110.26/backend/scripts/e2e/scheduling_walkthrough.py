@@ -116,10 +116,11 @@ async def make_family(tag: str, tz: str, flags_on: bool = False) -> Fam:
             db.add(c)
             kids.append(c.id)
         await db.commit()
-        if flags_on:
-            for flag in ("schedule_v2", "custody_tracker_v2"):
-                await feature_flags.set_flag(db, fam.id, flag, True, users[0].id)
-            await db.commit()
+        # schedule_v2 / custody_tracker_v2 default ON since the closed beta;
+        # flags_on=False is a family an admin switched back to the legacy path.
+        for flag in ("schedule_v2", "custody_tracker_v2"):
+            await feature_flags.set_flag(db, fam.id, flag, flags_on, users[0].id)
+        await db.commit()
         return Fam(fam.id, tz, Parent(users[0].id, "Alex"), Parent(users[1].id, "Sam"), kids)
 
 

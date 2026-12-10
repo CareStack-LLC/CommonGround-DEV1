@@ -63,7 +63,7 @@ Child safety:
 ## Later — AI enhancements & infra backlog
 
 AI (ranked by value given the existing data model):
-1. **Schedule conflict detection** — overlapping custody blocks, holiday conflicts (`smart_schedule.py` holiday TODO), impossible-schedule detection.
+1. **Schedule conflict detection** — overlapping custody blocks, holiday conflicts, impossible-schedule detection.
 2. **Expense dispute summarization** — Claude analyzes the dispute thread, extracts facts, proposes fair splits, generates a court-ready dispute summary.
 3. **Court-ready AI case summaries** — synthesize communication patterns, compliance, expenses across the 5 existing report types in `services/professional/reports/`.
 4. **Co-parenting health score** — monthly tone/sentiment trend for professionals (`aria_bidirectional.py`, `aria_time_signals.py` are partial).
