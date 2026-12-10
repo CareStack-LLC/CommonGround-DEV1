@@ -264,6 +264,7 @@ async def main() -> None:
                 "blocked_contact": {"id": blocked.id, "name": blocked.contact_name},
                 "no_calls_contact": {"id": no_calls.id, "name": no_calls.contact_name},
                 "other_family_contact": {"id": other_contact.id, "name": other_contact.contact_name},
+                "other_family_child": {"id": other_child.id, "name": other_child.first_name},
             },
         }
         SEED_OUT.parent.mkdir(parents=True, exist_ok=True)

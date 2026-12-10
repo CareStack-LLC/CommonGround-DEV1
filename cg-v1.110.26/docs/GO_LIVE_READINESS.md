@@ -30,7 +30,7 @@
 - **aria_jobs dead-letter queue** — now alerts to Sentry (see above); still no replay/reprocess path for dead-lettered jobs.
 
 ### 🟡 MEDIUM
-- Placeholder virus scan on uploads (`endpoints/messages.py`), holiday-override TODO (`smart_schedule.py`), intake notification TODOs.
+- Placeholder virus scan on uploads (`endpoints/messages.py`), intake notification TODOs.
 - No deployment runbook / rollback guide.
 - Per-user (email) rate limiting on auth to complement per-IP.
 

@@ -1,6 +1,10 @@
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
+import { harnessEnabled } from '../_gate';
 import { HarnessPeer } from '../peer/_peer';
+
+// Decided per request: see _gate.ts.
+export const dynamic = 'force-dynamic';
 
 /**
  * Both harness peers side by side in one tab, so real-time games (Puck
@@ -11,7 +15,7 @@ import { HarnessPeer } from '../peer/_peer';
  * /dev/watch-together/pair?activity=games
  */
 export default async function WatchTogetherPairPage({ searchParams }: { searchParams: Promise<{ activity?: string }> }) {
-  if (process.env.NODE_ENV === 'production') notFound();
+  if (!harnessEnabled()) notFound();
   const a = (await searchParams).activity;
   const activity = a === 'movie' || a === 'book' || a === 'draw' ? a : 'games';
   return (

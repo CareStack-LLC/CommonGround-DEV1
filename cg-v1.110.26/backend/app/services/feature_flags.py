@@ -38,9 +38,14 @@ from app.models.family_feature_flag import FamilyFeatureFlag
 logger = logging.getLogger(__name__)
 
 # Per-family flags. New behaviour starts OFF and is enabled per family first.
+# schedule_v2 + custody_tracker_v2 are ON for everyone from the closed beta
+# (owner decision, Dec 2026); an admin can still turn them off per family.
+# Families created before that keep working: their v2 schedule is derived from
+# the active agreement / recurring handoffs on first use
+# (schedule_engine.backfill).
 DEFAULTS: Dict[str, bool] = {
-    "schedule_v2": False,            # Phase 1: ScheduleRules + new generator
-    "custody_tracker_v2": False,     # Phase 2: interval-derived day records
+    "schedule_v2": True,             # Phase 1: ScheduleRules + new generator
+    "custody_tracker_v2": True,      # Phase 2: interval-derived day records
     "checkin_enforcement": False,    # Phase 2: window + geofence enforcement
     "supervised_visits": False,      # Phase 4: AI-supervised parent-child calls
     "kidspace_v2": False,            # Phase 5: new kid space

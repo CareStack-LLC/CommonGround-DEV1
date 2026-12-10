@@ -34,6 +34,7 @@ import { Navigation } from '@/components/navigation';
 import FundingProgress from '@/components/clearfund/funding-progress';
 import PayObligationModal from '@/components/wallet/pay-obligation-modal';
 import { ExpenseApprovalPanel } from '@/components/clearfund/expense-approval-panel';
+import { ReportedPaymentStatus, countsAsPaid } from '@/components/clearfund/reported-payment-status';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Dialog,
@@ -109,9 +110,11 @@ async function fetchObligationData(obligationId: string): Promise<LoadedObligati
 
   // Fetch ledger entries for this obligation
   let ledgerEntries: LedgerEntry[] = [];
-  if (obligation.case_id) {
+  // Family-file expenses have no case_id; their ledger is keyed by the family file.
+  const ledgerScope = obligation.case_id || obligationFamilyId(obligation);
+  if (ledgerScope) {
     try {
-      const ledgerRes = await clearfundAPI.getLedger(obligation.case_id, 1, 100);
+      const ledgerRes = await clearfundAPI.getLedger(ledgerScope, 1, 100);
       // Filter to only entries for this obligation
       ledgerEntries = ledgerRes.items.filter(entry => entry.obligation_id === obligationId);
     } catch {
@@ -523,6 +526,7 @@ function ObligationDetailContent() {
             <ul className="space-y-3">
               {ledgerEntries.map(entry => {
                 const incoming = entry.entry_type === 'funding' || entry.entry_type === 'payment';
+                const counted = countsAsPaid(entry);
                 return (
                   <li
                     key={entry.id}
@@ -546,9 +550,10 @@ function ObligationDetailContent() {
                           minute: '2-digit'
                         })}
                       </p>
+                      <ReportedPaymentStatus entry={entry} currentUserId={user.id} onChanged={loadObligationData} />
                     </div>
                     <div className="text-right">
-                      <p className={`font-semibold font-mono ${incoming ? 'text-cg-sage-dark' : 'text-foreground'}`}>
+                      <p className={`font-semibold font-mono ${!counted ? 'text-muted-foreground line-through' : incoming ? 'text-cg-sage-dark' : 'text-foreground'}`}>
                         {incoming ? '+' : ''}
                         {formatCurrency(entry.amount)}
                       </p>

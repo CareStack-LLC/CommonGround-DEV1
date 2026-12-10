@@ -157,7 +157,8 @@ export default function EventForm({
         check_in_window_before_minutes: formData.check_in_window_before_minutes,
         check_in_window_after_minutes: formData.check_in_window_after_minutes,
         qr_confirmation_required: formData.qr_confirmation_required,
-        sync_to_kidspace: formData.sync_to_kidspace || undefined,
+        // Always sent when children are tagged: "off" must hide it from KidSpace.
+        sync_to_kidspace: formData.child_ids.length > 0 ? formData.sync_to_kidspace : undefined,
       };
 
       await eventsAPI.create(eventData);

@@ -432,8 +432,9 @@ def get_recurrence_days_for_pattern(
     pattern_info = SCHEDULE_PATTERN_MAPPING.get(pattern, {})
     typical_days = pattern_info.get("typical_exchange_days", [])
 
-    if not typical_days:
-        # Use the specified transition day
+    if len(typical_days) <= 1 and transition_day:
+        # One handoff day a period: it's the transition day the parents chose
+        # (week-on/week-off on "Monday" used to hand off on Sundays).
         typical_days = [transition_day]
 
     # Convert to 1-indexed format used by custody_exchange

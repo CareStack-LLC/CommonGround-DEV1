@@ -180,6 +180,7 @@ from app.models.child_support_payment_log import ChildSupportPaymentLog
 from app.models.recurring_parent_card import RecurringParentCard
 from app.models.stripe_webhook_event import StripeWebhookEvent
 from app.models.family_feature_flag import FamilyFeatureFlag
+from app.models.legal_hold import LegalHold
 from app.models.custody_interval import CustodyInterval
 from app.models.schedule_change_request import ScheduleChangeRequest
 from app.models.calendar_feed_key import CalendarFeedKey
@@ -189,7 +190,7 @@ from app.models.family_aria_settings import FamilyAriaSettings  # noqa: F401
 from app.models.parental_consent import ParentalConsent  # noqa: F401
 from app.models.call_window import CallWindowRule, GoodnightCall, KidSpaceCallSettings  # noqa: F401
 from app.models.supervision import SupervisedSession, SupervisionEvent, SupervisionProfile
-from app.models.kidcoms import KidSpaceUsage
+from app.models.kidcoms import KidSpaceUsage, KidSpaceActivity  # noqa: F401
 from app.models.subscription import (
     SubscriptionPlan,
     GrantCode,
@@ -490,12 +491,14 @@ __all__ = [
     # Stripe webhook idempotency (Wave 4-Alt)
     "StripeWebhookEvent",
     "FamilyFeatureFlag",
+    "LegalHold",
     "CustodyInterval",
     "ScheduleChangeRequest",
     "SupervisionProfile",
     "SupervisedSession",
     "SupervisionEvent",
     "KidSpaceUsage",
+    "KidSpaceActivity",
     # Subscription System (GTM)
     "SubscriptionPlan",
     "GrantCode",

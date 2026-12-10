@@ -708,7 +708,11 @@ Be very sensitive to child safety but avoid false positives on normal family con
         )
         if not has_window:
             return False
-        return not permission.is_within_allowed_time()
+        # On the family's clock: a UTC compare ended legitimate calls early
+        # (or let late ones run) by the family's UTC offset.
+        from app.services.my_circle import permission_open_now
+
+        return not await permission_open_now(db, permission)
 
     async def _handle_analysis_failure(
         self,

@@ -53,6 +53,11 @@
       "plus": true,
       "complete": true
     },
+    "agreement_builder": {
+      "web_starter": true,
+      "plus": true,
+      "complete": true
+    },
     "aria_rewrites": {
       "web_starter": false,
       "plus": true,

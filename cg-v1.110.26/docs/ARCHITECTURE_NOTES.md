@@ -163,6 +163,29 @@ app only.
 
 ---
 
+## Schedule engine (schedule_v2 / custody_tracker_v2) — default ON
+
+Both per-family flags default ON since the closed beta (`feature_flags.DEFAULTS`);
+an admin can turn them off per family. The plan is ScheduleRules (stored on the
+active agreement, or on `FamilyFile.smart_config` for a family whose rotation was
+derived from its own recurring handoffs) → `schedule_engine.sync.materialize`
+(custody intervals + dated handoffs, 12 weeks, rolled nightly) → the tracker
+(`schedule_engine.tracker`, overnight at 11 PM local).
+
+- **Changes take effect from now.** materialize never creates a handoff in the
+  past and keeps intervals that already match (no nightly rewrite).
+- **v1 families are backfilled once** (`schedule_engine/backfill.py`): lazily on
+  the first calendar / v2 page, from the nightly roller, or
+  `scripts/backfill_schedule_v2.py` (dry run by default). Legacy series end,
+  their future instances are cancelled; past handoffs stay as evidence. Outcome
+  is recorded in `smart_config["schedule_v2_backfill"]`.
+- Engine-made schedules keep rolling if the flag is later turned off (their
+  legacy series are gone); the flag decides how the NEXT agreement activates.
+- Reliability harness: `backend/scripts/e2e/schedule_simulation.py` (13 months,
+  in-process, simulated clock, independent oracle `schedule_oracle.py`).
+
+---
+
 ## Known gotchas (will bite you)
 
 - **Naive-UTC convention** backend-wide: store/compare `datetime.utcnow()`

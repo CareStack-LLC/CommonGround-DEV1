@@ -27,9 +27,13 @@ states the same ones); change them together.
                                                 whole oldest prefix of each case's
                                                 hash chain with an anchor row kept
 
-Legal holds extend every period. There is no case-wide hold record yet; a
-family file counts as held when any of its records carries a legal hold
-(``legal_hold`` columns, or ``recordings.is_protected``).
+Legal holds extend every period. Two sources, both honoured:
+
+* inferred: a family file counts as held when any of its records carries a
+  legal hold (``legal_hold`` columns, or ``recordings.is_protected``);
+* the register (``legal_holds``, placed by a super admin): an active hold on
+  a family file, for all of its data or for one record type (a policy name in
+  ``HOLDABLE_RECORD_TYPES``). Released holds no longer count.
 """
 
 from __future__ import annotations
@@ -83,6 +87,7 @@ def summary() -> Dict[str, str]:
         "call_transcripts_and_monitoring": f"{MONITOR_DAYS // 30} months",
         "chat_safety_events": f"{SAFETY_EVENT_DAYS // 30} months",
         "kidspace_usage": f"{USAGE_DAYS} days",
+        "kidspace_activity": f"{USAGE_DAYS} days",
         "goodnight_calls": f"{USAGE_DAYS} days",
         "chore_photos": f"{CHORE_PHOTO_DAYS} days",
         "device_setup_codes": f"{SETUP_CODE_HOURS} hours",
@@ -105,11 +110,36 @@ def years_before(now: datetime, years: int) -> datetime:
         return now.replace(year=now.year - years, day=28)
 
 
-async def held_family_file_ids(db: AsyncSession) -> set:
+# Record types a register hold can name (retention policies that touch a
+# family's data). NULL record_type = every one of them.
+HOLDABLE_RECORD_TYPES = (
+    "chat_messages", "call_recordings", "call_monitoring_records", "supervised_visits",
+    "chat_safety_events", "kidspace_usage", "kidspace_activity", "goodnight_calls",
+    "chore_photos", "audit_logs", "event_logs",
+)
+
+
+async def register_held_family_ids(db: AsyncSession, record_type: Optional[str] = None) -> set:
+    """Family files with an active register hold covering ``record_type``.
+
+    ``record_type=None`` asks for whole-file holds only.
+    """
+    from app.models.legal_hold import LegalHold
+
+    q = select(LegalHold.family_file_id).where(LegalHold.released_at.is_(None))
+    if record_type is None:
+        q = q.where(LegalHold.record_type.is_(None))
+    else:
+        q = q.where((LegalHold.record_type.is_(None)) | (LegalHold.record_type == record_type))
+    return set((await db.execute(q.distinct())).scalars().all())
+
+
+async def held_family_file_ids(db: AsyncSession, record_type: Optional[str] = None) -> set:
     """Family files with anything under legal hold.
 
-    There is no case-wide hold record; a hold placed on any of a family's
-    calls, visits, messages or recordings holds the family's logs too.
+    Inferred: a hold placed on any of a family's calls, visits, messages or
+    recordings holds the family's logs too. Plus the register: whole-file
+    holds, and holds on ``record_type`` when given.
     """
     from app.models.call_monitor import CallMonitorSession
     from app.models.circle_call import CircleCallSession
@@ -126,18 +156,19 @@ async def held_family_file_ids(db: AsyncSession) -> set:
             model.legal_hold.is_(True)).distinct())).scalars().all())
     held |= set((await db.execute(select(Recording.family_file_id).where(
         Recording.is_protected.is_(True)).distinct())).scalars().all())
+    held |= await register_held_family_ids(db, record_type)
     held.discard(None)
     return held
 
 
-async def held_case_keys(db: AsyncSession) -> set:
+async def held_case_keys(db: AsyncSession, record_type: Optional[str] = None) -> set:
     """Values of ``case_id`` (audit/event logs) that are under hold.
 
     Some writers store the case id, others the family file id, so both count.
     """
     from app.models.case import Case
 
-    fams = await held_family_file_ids(db)
+    fams = await held_family_file_ids(db, record_type)
     if not fams:
         return set()
     cases = set((await db.execute(select(Case.id).where(Case.family_file_id.in_(fams)))).scalars().all())
@@ -192,6 +223,7 @@ async def chat_messages(db: AsyncSession, now: datetime, dry_run: bool) -> Polic
 
     res = PolicyResult("chat_messages", dry_run)
     cutoff = now - timedelta(days=CHAT_DAYS)
+    reg = await register_held_family_ids(db, "chat_messages")
 
     # Circle: a conversation is the child + the other person.
     rows = (await db.execute(select(
@@ -212,8 +244,8 @@ async def chat_messages(db: AsyncSession, now: datetime, dry_run: bool) -> Polic
             CircleMessage.child_id == child_id,
             ((CircleMessage.sender_id == other) | (CircleMessage.recipient_id == other)),
         ))).scalars().all()
-        res.held += sum(1 for m in msgs if m.legal_hold)
-        doomed += [m for m in msgs if not m.legal_hold]
+        res.held += sum(1 for m in msgs if m.legal_hold or m.family_file_id in reg)
+        doomed += [m for m in msgs if not (m.legal_hold or m.family_file_id in reg)]
     hashes = [hashlib.sha256(m.attachment_url.encode()).hexdigest() for m in doomed if m.attachment_url]
     uploads = (await db.execute(select(CircleMessageUpload).where(
         CircleMessageUpload.url_hash.in_(hashes)))).scalars().all() if hashes else []
@@ -227,8 +259,8 @@ async def chat_messages(db: AsyncSession, now: datetime, dry_run: bool) -> Polic
             msgs = (await db.execute(select(ParentChildMessage).where(
                 ParentChildMessage.family_file_id == fam_id, ParentChildMessage.child_id == child_id,
             ))).scalars().all()
-            res.held += sum(1 for m in msgs if m.legal_hold)
-            doomed += [m for m in msgs if not m.legal_hold]
+            res.held += sum(1 for m in msgs if m.legal_hold or fam_id in reg)
+            doomed += [m for m in msgs if not (m.legal_hold or fam_id in reg)]
 
     # KidSpace call chat: per call.
     ks_rows = (await db.execute(select(
@@ -237,7 +269,9 @@ async def chat_messages(db: AsyncSession, now: datetime, dry_run: bool) -> Polic
     stale_ks = [sid for sid, latest in ks_rows if latest and latest < cutoff]
     if stale_ks:
         held_ks = set((await db.execute(select(KidComsSession.id).where(
-            KidComsSession.id.in_(stale_ks), KidComsSession.legal_hold.is_(True)))).scalars().all())
+            KidComsSession.id.in_(stale_ks),
+            (KidComsSession.legal_hold.is_(True)) | (KidComsSession.family_file_id.in_(reg)),
+        ))).scalars().all())
         msgs = (await db.execute(select(KidComsMessage).where(KidComsMessage.session_id.in_(stale_ks)))).scalars().all()
         res.held += sum(1 for m in msgs if m.session_id in held_ks)
         doomed += [m for m in msgs if m.session_id not in held_ks]
@@ -265,6 +299,8 @@ async def call_recordings(db: AsyncSession, now: datetime, dry_run: bool) -> Pol
     def expired(when: Optional[datetime], is_flagged: bool) -> bool:
         return bool(when) and when < (flagged if is_flagged else plain)
 
+    reg = await register_held_family_ids(db, "call_recordings")
+
     calls = (await db.execute(select(CircleCallSession).where(
         (CircleCallSession.recording_storage_path.isnot(None))
         | (CircleCallSession.daily_recording_id.isnot(None))
@@ -275,7 +311,7 @@ async def call_recordings(db: AsyncSession, now: datetime, dry_run: bool) -> Pol
     for call in calls:
         if not expired(call.ended_at or call.initiated_at, call.safety_flagged):
             continue
-        if call.legal_hold:
+        if call.legal_hold or call.family_file_id in reg:
             res.held += 1
             continue
         res.rows += 1
@@ -298,7 +334,7 @@ async def call_recordings(db: AsyncSession, now: datetime, dry_run: bool) -> Pol
             continue  # supervised visit: its own schedule (supervised_visits)
         if not expired(rec.ended_at or rec.created_at, rec.safety_flagged):
             continue
-        if rec.is_protected:
+        if rec.is_protected or rec.family_file_id in reg:
             res.held += 1
             continue
         res.rows += 1
@@ -327,6 +363,25 @@ async def call_recordings(db: AsyncSession, now: datetime, dry_run: bool) -> Pol
     return res
 
 
+async def _register_held_child_ids(db: AsyncSession, record_type: str) -> set:
+    """Child ids of family files with a register hold covering ``record_type``.
+
+    KidSpace usage rows key on the child; ``child_id`` there may be the
+    family's Child id or the ChildUser id, so both count.
+    """
+    from app.models.child import Child
+    from app.models.kidcoms import ChildUser
+
+    reg = await register_held_family_ids(db, record_type)
+    if not reg:
+        return set()
+    ids = set((await db.execute(select(Child.id).where(Child.family_file_id.in_(reg)))).scalars().all())
+    ids |= set((await db.execute(select(ChildUser.id).where(ChildUser.family_file_id.in_(reg)))).scalars().all())
+    ids |= set((await db.execute(select(ChildUser.child_id).where(ChildUser.family_file_id.in_(reg)))).scalars().all())
+    ids.discard(None)
+    return ids
+
+
 async def _supervised_kidcoms_ids(db: AsyncSession) -> set:
     """KidComs sessions that are supervised visits."""
     from app.models.supervision import SupervisedSession
@@ -344,8 +399,10 @@ async def call_monitoring_records(db: AsyncSession, now: datetime, dry_run: bool
 
     res = PolicyResult("call_monitoring_records", dry_run)
     cutoff = now - timedelta(days=MONITOR_DAYS)
+    reg = await register_held_family_ids(db, "call_monitoring_records")
     held_calls = set((await db.execute(select(CircleCallSession.id).where(
-        CircleCallSession.legal_hold.is_(True)))).scalars().all())
+        (CircleCallSession.legal_hold.is_(True)) | (CircleCallSession.family_file_id.in_(reg))
+    ))).scalars().all())
 
     doomed: List[Any] = []
     flags = (await db.execute(select(CircleCallFlag).where(CircleCallFlag.flagged_at < cutoff))).scalars().all()
@@ -365,7 +422,7 @@ async def call_monitoring_records(db: AsyncSession, now: datetime, dry_run: bool
     for mon in mons:
         if mon.kidcoms_session_id and mon.kidcoms_session_id in visits:
             continue  # supervised visit: its own schedule
-        if mon.legal_hold or (mon.circle_call_session_id in held_calls):
+        if mon.legal_hold or (mon.circle_call_session_id in held_calls) or mon.family_file_id in reg:
             res.held += 1
             continue
         doomed += list((await db.execute(select(CallMonitorEvent).where(
@@ -407,6 +464,7 @@ async def supervised_visits(db: AsyncSession, now: datetime, dry_run: bool) -> P
     plain = now - timedelta(days=SUPERVISED_VISIT_DAYS)
     flagged_cutoff = now - timedelta(days=SUPERVISED_VISIT_FLAGGED_DAYS)
 
+    reg = await register_held_family_ids(db, "supervised_visits")
     sups = (await db.execute(select(SupervisedSession).where(
         func.coalesce(SupervisedSession.ended_at, SupervisedSession.started_at) < plain))).scalars().all()
     doomed: List[Any] = []
@@ -424,7 +482,7 @@ async def supervised_visits(db: AsyncSession, now: datetime, dry_run: bool) -> P
         events = (await db.execute(select(SupervisionEvent).where(
             SupervisionEvent.session_id == sup.id))).scalars().all()
 
-        on_hold = (sup.legal_hold or bool(ks and ks.legal_hold)
+        on_hold = (sup.legal_hold or sup.family_file_id in reg or bool(ks and ks.legal_hold)
                    or any(r.is_protected for r in recs) or any(m.legal_hold for m in mons))
         if on_hold:
             res.held += 1
@@ -484,7 +542,7 @@ async def audit_logs(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyRe
 
     res = PolicyResult("audit_logs", dry_run)
     cutoff = years_before(now, AUDIT_LOG_YEARS)
-    held = await held_case_keys(db)
+    held = await held_case_keys(db, "audit_logs")
     live_chains = select(EventLog.case_id).distinct()
     old = AuditLog.created_at < cutoff
     keep_anchor = (AuditLog.action == EVENT_LOG_PURGE_ACTION) & AuditLog.case_id.in_(live_chains)
@@ -517,7 +575,7 @@ async def event_logs(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyRe
 
     res = PolicyResult("event_logs", dry_run)
     cutoff = years_before(now, AUDIT_LOG_YEARS)
-    held = await held_case_keys(db)
+    held = await held_case_keys(db, "event_logs")
     case_ids = (await db.execute(select(EventLog.case_id).where(
         EventLog.created_at < cutoff).distinct())).scalars().all()
     for case_id in case_ids:
@@ -568,8 +626,9 @@ async def chat_safety_events(db: AsyncSession, now: datetime, dry_run: bool) -> 
     res = PolicyResult("chat_safety_events", dry_run)
     rows = (await db.execute(select(ChatSafetyEvent).where(
         ChatSafetyEvent.created_at < now - timedelta(days=SAFETY_EVENT_DAYS)))).scalars().all()
-    res.held = sum(1 for r in rows if r.legal_hold)
-    doomed = [r for r in rows if not r.legal_hold]
+    reg = await register_held_family_ids(db, "chat_safety_events")
+    res.held = sum(1 for r in rows if r.legal_hold or r.family_file_id in reg)
+    doomed = [r for r in rows if not (r.legal_hold or r.family_file_id in reg)]
     res.rows = len(doomed)
     if not dry_run:
         await _delete_rows(db, doomed)
@@ -582,9 +641,22 @@ async def kidspace_usage(db: AsyncSession, now: datetime, dry_run: bool) -> Poli
     res = PolicyResult("kidspace_usage", dry_run)
     rows = (await db.execute(select(KidSpaceUsage).where(
         KidSpaceUsage.usage_date < (now - timedelta(days=USAGE_DAYS)).date()))).scalars().all()
+    held_kids = await _register_held_child_ids(db, "kidspace_usage")
+    res.held = sum(1 for r in rows if r.child_id in held_kids)
+    rows = [r for r in rows if r.child_id not in held_kids]
     res.rows = len(rows)
     if not dry_run:
         await _delete_rows(db, list(rows))
+    return res
+
+
+async def kidspace_activity(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Watching and reading history (title id and times): 90 days."""
+    from app.services import kidspace_activity as activity
+
+    res = PolicyResult("kidspace_activity", dry_run)
+    held_kids = await _register_held_child_ids(db, "kidspace_activity")
+    res.rows = await activity.purge_old(db, now=now, dry_run=dry_run, held_child_ids=held_kids)
     return res
 
 
@@ -593,7 +665,10 @@ async def goodnight_calls(db: AsyncSession, now: datetime, dry_run: bool) -> Pol
     from app.services import call_windows
 
     res = PolicyResult("goodnight_calls", dry_run)
-    res.rows = await call_windows.purge_old_goodnight_calls(db, now=now, dry_run=dry_run)
+    reg = await register_held_family_ids(db, "goodnight_calls")
+    res.rows = await call_windows.purge_old_goodnight_calls(
+        db, now=now, dry_run=dry_run, held_family_ids=reg
+    )
     return res
 
 
@@ -607,6 +682,13 @@ async def chore_photos(db: AsyncSession, now: datetime, dry_run: bool) -> Policy
         Chore.completion_photo_key.isnot(None),
         func.coalesce(Chore.completed_at, Chore.updated_at, Chore.created_at) < cutoff,
     ))).scalars().all()
+    reg = await register_held_family_ids(db, "chore_photos")
+    if reg:
+        held_kids = await _register_held_child_ids(db, "chore_photos")
+        keep = [r for r in rows if getattr(r, "family_file_id", None) in reg
+                or getattr(r, "child_id", None) in held_kids]
+        res.held = len(keep)
+        rows = [r for r in rows if r not in keep]
     res.rows = len(rows)
     if dry_run:
         res.files = len(rows)
@@ -734,10 +816,26 @@ async def account_deletions(db: AsyncSession, now: datetime, dry_run: bool) -> P
     """Accounts whose 30-day deletion grace period is over."""
     from app.models.user import User
 
+    from app.models.family_file import FamilyFile
+
     res = PolicyResult("account_deletions", dry_run)
     users = (await db.execute(select(User).where(
         User.is_deleted.is_(False), User.deleted_at.isnot(None), User.deleted_at <= now,
     ))).scalars().all()
+    # A parent in a family under any active legal hold (register) is
+    # not finalised: the hold preserves the family's records. Retried nightly.
+    from app.models.legal_hold import LegalHold
+
+    reg = set((await db.execute(
+        select(LegalHold.family_file_id).where(LegalHold.released_at.is_(None)).distinct()
+    )).scalars().all())
+    if reg and users:
+        held_parents = set((await db.execute(
+            select(FamilyFile.parent_a_id).where(FamilyFile.id.in_(list(reg)))
+            .union(select(FamilyFile.parent_b_id).where(FamilyFile.id.in_(list(reg))))
+        )).scalars().all())
+        res.held = sum(1 for u in users if u.id in held_parents)
+        users = [u for u in users if u.id not in held_parents]
     res.rows = len(users)
     if dry_run:
         return res
@@ -753,7 +851,7 @@ async def account_deletions(db: AsyncSession, now: datetime, dry_run: bool) -> P
 
 POLICIES: List[Policy] = [
     chat_messages, call_recordings, call_monitoring_records, chat_safety_events,
-    kidspace_usage, goodnight_calls, chore_photos, device_setup_codes, video_frame_evidence,
+    kidspace_usage, kidspace_activity, goodnight_calls, chore_photos, device_setup_codes, video_frame_evidence,
     daily_leftovers, export_files, account_deletions, supervised_visits,
     event_logs, audit_logs,
 ]

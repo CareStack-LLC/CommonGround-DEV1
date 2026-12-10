@@ -23,12 +23,24 @@ async def ctx():
 @pytest.mark.asyncio
 async def test_family_override_only_affects_that_family(ctx):
     db = ctx["db"]
-    assert not await feature_flags.is_enabled(db, ctx["f1"], "schedule_v2")
-    await feature_flags.set_flag(db, ctx["f1"], "schedule_v2", True, None)
-    assert await feature_flags.is_enabled(db, ctx["f1"], "schedule_v2")
-    assert not await feature_flags.is_enabled(db, ctx["f2"], "schedule_v2")
-    await feature_flags.set_flag(db, ctx["f1"], "schedule_v2", False, None)
-    assert not await feature_flags.is_enabled(db, ctx["f1"], "schedule_v2")
+    assert not await feature_flags.is_enabled(db, ctx["f1"], "expense_approval")
+    await feature_flags.set_flag(db, ctx["f1"], "expense_approval", True, None)
+    assert await feature_flags.is_enabled(db, ctx["f1"], "expense_approval")
+    assert not await feature_flags.is_enabled(db, ctx["f2"], "expense_approval")
+    await feature_flags.set_flag(db, ctx["f1"], "expense_approval", False, None)
+    assert not await feature_flags.is_enabled(db, ctx["f1"], "expense_approval")
+
+
+@pytest.mark.asyncio
+async def test_schedule_engine_on_by_default_and_admin_can_turn_it_off(ctx):
+    db = ctx["db"]
+    for flag in ("schedule_v2", "custody_tracker_v2"):
+        assert await feature_flags.is_enabled(db, ctx["f1"], flag)
+        await feature_flags.set_flag(db, ctx["f1"], flag, False, None)
+        assert not await feature_flags.is_enabled(db, ctx["f1"], flag)
+        assert await feature_flags.is_enabled(db, ctx["f2"], flag)
+    for flag in ("checkin_enforcement", "expense_approval"):
+        assert not await feature_flags.is_enabled(db, ctx["f2"], flag)
 
 
 @pytest.mark.asyncio

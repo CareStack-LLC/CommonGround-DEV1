@@ -91,6 +91,13 @@ async def get_calendar_data(
                 detail="No access to this case"
             )
 
+    # Families from before schedule_v2 was the default get their v2 plan on
+    # first use, so the calendar never shows the old and new handoffs at once.
+    if family_file is not None:
+        from app.services.schedule_engine.backfill import ensure_for_request
+
+        await ensure_for_request(db, family_file)
+
     # Determine the effective case_id for event/exchange lookups
     # Family files may have a legacy_case_id linking to a case
     effective_case_id = case_id

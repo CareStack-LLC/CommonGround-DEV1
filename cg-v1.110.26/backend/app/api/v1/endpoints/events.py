@@ -36,6 +36,28 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+def _with_kidspace_flag(category_data, show):
+    """Fold the "Show on KidSpace calendar" toggle into category_data."""
+    if show is None:
+        return category_data
+    out = dict(category_data or {})
+    out["show_in_kidspace"] = bool(show)
+    return out
+
+
+def kidspace_visible(event, child_id: str) -> bool:
+    """May this child see this event on their KidSpace calendar?
+
+    Events the child made are theirs. A parent's event that tags the child
+    shows only when the parent left "Show on KidSpace calendar" on; events
+    from before the toggle was stored (no key) keep showing, as they did.
+    """
+    data = event.category_data if isinstance(event.category_data, dict) else {}
+    if data.get("created_by_child_id") == child_id:
+        return True
+    return child_id in (event.child_ids or []) and data.get("show_in_kidspace", True) is not False
+
+
 @router.post(
     "/",
     status_code=status.HTTP_201_CREATED,
@@ -77,7 +99,7 @@ async def create_event(
             all_day=event_data.all_day,
             attendance_invites=event_data.attendance_invites,
             event_category=event_data.event_category,
-            category_data=event_data.category_data,
+            category_data=_with_kidspace_flag(event_data.category_data, event_data.sync_to_kidspace),
             family_file_id=event_data.family_file_id,
         )
 
@@ -229,6 +251,13 @@ async def update_event(
     Only the creator can update the event.
     """
     try:
+        category_data = event_data.category_data
+        if event_data.sync_to_kidspace is not None:
+            existing = (
+                await db.execute(select(ScheduleEvent.category_data).where(ScheduleEvent.id == event_id))
+            ).scalar_one_or_none()
+            base = category_data if category_data is not None else (existing if isinstance(existing, dict) else {})
+            category_data = _with_kidspace_flag(base, event_data.sync_to_kidspace)
         event = await EventService.update_event(
             db=db,
             event_id=event_id,
@@ -240,7 +269,7 @@ async def update_event(
             location=event_data.location,
             location_shared=event_data.location_shared,
             event_category=event_data.event_category,
-            category_data=event_data.category_data
+            category_data=category_data
         )
 
         # Filter for creator
@@ -744,12 +773,11 @@ async def get_child_upcoming_events(
     # Filter to events relevant to this child
     child_events = []
     for event in all_events:
-        is_child_tagged = child_id_str in (event.child_ids or [])
         is_child_created = (
             isinstance(event.category_data, dict)
             and event.category_data.get("created_by_child_id") == child_id_str
         )
-        if is_child_tagged or is_child_created:
+        if kidspace_visible(event, child_id_str):
             child_events.append({
                 "id": str(event.id),
                 "title": event.title,

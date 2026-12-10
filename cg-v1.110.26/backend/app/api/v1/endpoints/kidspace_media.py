@@ -1178,6 +1178,21 @@ async def _spend_minute(db: AsyncSession, viewer: Viewer) -> Optional[access.Usa
     return await access.usage_for(db, viewer.child_id, viewer.family_file_id)
 
 
+async def _record_child_activity(db: AsyncSession, viewer: Viewer, kind: str, title) -> None:
+    """Per-child history for parents (PAR-04): title id and times only."""
+    if viewer.kind != "child" or not viewer.child_id:
+        return
+    from app.services import kidspace_activity
+
+    try:
+        await kidspace_activity.record(
+            db, child_id=viewer.child_id, family_file_id=viewer.family_file_id,
+            kind=kind, title_id=str(title.id),
+        )
+    except Exception:  # never stop a film over the history (record uses a savepoint)
+        logger.exception("kidspace activity: could not record %s %s", kind, title.id)
+
+
 def _source_url(kind: str, title) -> Optional[str]:
     url = (title.video_url if kind == access.KIND_MOVIE else title.pdf_url) or ""
     return url if url.lower().startswith(("https://", "http://")) else None
@@ -1247,6 +1262,7 @@ async def playback_start(
     ):
         raise access.refuse(404, "not_available", _UNAVAILABLE)
     usage = await _spend_minute(db, viewer)
+    await _record_child_activity(db, viewer, body.kind, title)
     media_token = access.issue_media_token(viewer, policies, body.kind, str(title.id))
     return _grant_response(viewer, policies, body.kind, title, usage, media_token=media_token)
 
@@ -1273,6 +1289,7 @@ async def playback_renew(
         policies = await access.policies_from_claims(db, claims)
     title = await _check_title(db, viewer, policies, claims["k"], claims["tid"])
     usage = await _spend_minute(db, viewer)
+    await _record_child_activity(db, viewer, claims["k"], title)
     return _grant_response(viewer, policies, claims["k"], title, usage)
 
 

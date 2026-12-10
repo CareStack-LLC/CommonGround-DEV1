@@ -663,16 +663,23 @@ export const authAPI = {
 export interface NotificationPreferences {
   email_messages: boolean;
   email_schedule: boolean;
-  email_agreements: boolean;
+  email_exchanges: boolean;
   email_payments: boolean;
-  email_court: boolean;
+  email_agreements: boolean;
+  email_kidspace: boolean;
   email_aria: boolean;
+  email_marketing: boolean;
   push_messages: boolean;
   push_schedule: boolean;
-  push_agreements: boolean;
+  push_exchanges: boolean;
   push_payments: boolean;
-  push_court: boolean;
+  push_agreements: boolean;
+  push_kidspace: boolean;
   push_aria: boolean;
+  push_marketing: boolean;
+  /** Accepted for older clients; ignored by the server. */
+  email_court?: boolean;
+  push_court?: boolean;
 }
 
 // ============================================================================
@@ -1974,6 +1981,7 @@ export interface UpdateEventRequest {
   qr_confirmation_required?: boolean;
   event_category?: EventCategory; // V2: category-specific forms
   category_data?: CategoryData; // V2: category-specific fields
+  sync_to_kidspace?: boolean; // "Show on KidSpace calendar" for tagged children
 }
 
 export interface SwapRequestCreate {
@@ -3135,6 +3143,18 @@ export interface LedgerEntry {
   fifo_applied_to?: string;
   is_reconciled: boolean;
   created_at: string;
+  /** Self-reported payments: null/'verified' count; 'confirmed' counts once the other parent confirms. */
+  confirmation_status?: 'verified' | 'pending_confirmation' | 'confirmed' | 'disputed' | 'withdrawn' | null;
+  reported_by?: string | null;
+  reported_by_name?: string | null;
+  confirmed_by?: string | null;
+  confirmed_at?: string | null;
+  disputed_by?: string | null;
+  disputed_at?: string | null;
+  dispute_note?: string | null;
+  withdrawn_at?: string | null;
+  payment_method?: string | null;
+  counts_as_paid?: boolean;
 }
 
 export interface LedgerListResponse {
@@ -3618,6 +3638,24 @@ export const clearfundAPI = {
     return fetchAPI<LedgerListResponse>(
       `/clearfund/ledger/?case_id=${caseId}&page=${page}&page_size=${pageSize}`
     );
+  },
+
+  /** The other parent confirms a payment that was reported (not paid through Stripe). */
+  async confirmReportedPayment(entryId: string): Promise<LedgerEntry> {
+    return fetchAPI<LedgerEntry>(`/clearfund/ledger/${entryId}/confirm`, { method: 'POST' });
+  },
+
+  /** The other parent disputes a reported payment, with a note. */
+  async disputeReportedPayment(entryId: string, note: string): Promise<LedgerEntry> {
+    return fetchAPI<LedgerEntry>(`/clearfund/ledger/${entryId}/dispute`, {
+      method: 'POST',
+      body: JSON.stringify({ note }),
+    });
+  },
+
+  /** The reporting parent withdraws a report before it's confirmed. */
+  async withdrawReportedPayment(entryId: string): Promise<LedgerEntry> {
+    return fetchAPI<LedgerEntry>(`/clearfund/ledger/${entryId}/withdraw`, { method: 'POST' });
   },
 
   /**
@@ -7103,6 +7141,8 @@ export const myCircleAPI = {
       contact_name: string;
       relationship_type?: string;
       room_number?: number;
+      /** Children this contact may reach; omitted = every child. */
+      child_ids?: string[];
     }
   ): Promise<CircleUserInvite> {
     return fetchAPI<CircleUserInvite>('/my-circle/circle-users/create-and-invite', {
@@ -7113,6 +7153,7 @@ export const myCircleAPI = {
         contact_name: data.contact_name,
         relationship_type: data.relationship_type,
         room_number: data.room_number,
+        child_ids: data.child_ids,
       }),
     });
   },
@@ -7272,9 +7313,10 @@ export const myCircleAPI = {
       can_voice_call?: boolean;
       can_chat?: boolean;
       can_theater?: boolean;
-      allowed_days?: number[];
-      allowed_start_time?: string;
-      allowed_end_time?: string;
+      // null clears the restriction ("any day" / "any time").
+      allowed_days?: number[] | null;
+      allowed_start_time?: string | null;
+      allowed_end_time?: string | null;
       max_call_duration_minutes?: number;
       require_parent_present?: boolean;
     }

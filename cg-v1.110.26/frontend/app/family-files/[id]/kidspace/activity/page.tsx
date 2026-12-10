@@ -7,7 +7,14 @@ import { ArrowLeft, BookOpen, Film, Gamepad2, Loader2, Moon, Phone, type LucideI
 import { Navigation } from '@/components/navigation';
 import { ProtectedRoute } from '@/components/protected-route';
 import { PageContainer } from '@/components/layout';
-import { activityHistoryAPI, type ActivityItem, type SharedActivityHistory } from '@/lib/call-windows';
+import { familyFilesAPI } from '@/lib/api';
+import {
+  activityHistoryAPI,
+  type ActivityItem,
+  type ChildActivity,
+  type ChildActivityItem,
+  type SharedActivityHistory,
+} from '@/lib/call-windows';
 
 const ICONS: Record<ActivityItem['kind'], LucideIcon> = {
   call: Phone,
@@ -15,6 +22,18 @@ const ICONS: Record<ActivityItem['kind'], LucideIcon> = {
   book: BookOpen,
   short: Film,
   goodnight: Moon,
+};
+
+const CHILD_ICONS: Record<ChildActivityItem['kind'], LucideIcon> = {
+  movie: Film,
+  book: BookOpen,
+  call: Phone,
+};
+
+const CHILD_VERB: Record<ChildActivityItem['kind'], string> = {
+  movie: 'Watched',
+  book: 'Read',
+  call: '',
 };
 
 function duration(seconds?: number | null): string | null {
@@ -26,6 +45,125 @@ function duration(seconds?: number | null): string | null {
 function when(iso: string): string {
   const d = new Date(iso.endsWith('Z') ? iso : `${iso}Z`);
   return d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+/**
+ * One child's KidSpace activity (PAR-04): what they watched, read and who
+ * they called. Parents only; the server refuses anyone else.
+ */
+function ChildActivitySection({ familyFileId }: { familyFileId: string }) {
+  const [children, setChildren] = useState<{ id: string; first_name: string }[]>([]);
+  const [childId, setChildId] = useState<string | null>(null);
+  const [data, setData] = useState<ChildActivity | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    familyFilesAPI
+      .get(familyFileId)
+      .then((ff) => {
+        const kids = (ff.children || []).map((c) => ({ id: c.id, first_name: c.first_name }));
+        setChildren(kids);
+        if (kids.length) setChildId(kids[0].id);
+        else setLoading(false);
+      })
+      .catch(() => {
+        setError("We couldn't load this. Check your connection and refresh the page.");
+        setLoading(false);
+      });
+  }, [familyFileId]);
+
+  useEffect(() => {
+    if (!childId) return;
+    let live = true;
+    activityHistoryAPI
+      .child(childId)
+      .then((d) => {
+        if (!live) return;
+        setData(d);
+        setError(null);
+      })
+      .catch(() => live && setError("We couldn't load this. Check your connection and refresh the page."))
+      .finally(() => live && setLoading(false));
+    return () => {
+      live = false;
+    };
+  }, [childId]);
+
+  const name = children.find((c) => c.id === childId)?.first_name ?? 'your child';
+
+  return (
+    <section aria-labelledby="child-activity" className="rounded-2xl border border-border bg-card p-5">
+      <h2 id="child-activity" className="text-lg font-semibold text-foreground">
+        What {name} watched, read and who they called
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Movies and books in KidSpace and calls that connected
+        {data ? `, over the last ${data.window_days} days` : ''}. Only you and your co-parent see this.
+      </p>
+      {children.length > 1 && (
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Choose a child">
+          {children.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={c.id === childId}
+              onClick={() => {
+                if (c.id === childId) return;
+                setLoading(true);
+                setData(null);
+                setChildId(c.id);
+              }}
+              className={`rounded-full border px-3 py-1 text-sm ${
+                c.id === childId
+                  ? 'border-cg-sage bg-cg-sage text-white'
+                  : 'border-border text-foreground hover:bg-muted'
+              }`}
+            >
+              {c.first_name}
+            </button>
+          ))}
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="mt-3 rounded-xl bg-cg-error-subtle px-4 py-3 text-sm text-cg-error">
+          {error}
+        </div>
+      )}
+      {loading ? (
+        <div className="flex justify-center py-8" role="status">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Loading" />
+        </div>
+      ) : children.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">Add a child to the family file to see their activity.</p>
+      ) : data && data.items.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">Nothing in the last {data.window_days} days.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border" aria-label={`${name}'s activity`}>
+          {data?.items.map((item) => {
+            const Icon = CHILD_ICONS[item.kind] ?? Phone;
+            const length = duration(item.duration_seconds);
+            const verb = CHILD_VERB[item.kind];
+            return (
+              <li key={item.id} className="flex items-start gap-3 py-3">
+                <Icon className="mt-0.5 h-5 w-5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground">
+                    {verb ? <span className="font-normal text-muted-foreground">{verb} </span> : null}
+                    {item.title}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {when(item.at)}
+                    {length ? ` · ${length}` : ''}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 /**
@@ -60,11 +198,17 @@ export default function KidSpaceActivityPage() {
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" /> KidSpace
               </Link>
-              <h1 className="mt-2 text-2xl font-bold text-foreground">Time together</h1>
+              <h1 className="mt-2 text-2xl font-bold text-foreground">KidSpace activity</h1>
+            </div>
+
+            <ChildActivitySection familyFileId={familyFileId} />
+
+            <div>
+              <h2 className="text-xl font-bold text-foreground">Time together</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Calls, games, stories and shorts each parent shared with the children in KidSpace
                 {data ? ` over the last ${data.window_days} days` : ''}. Both parents see both lists.
-                What the children do on their own, or with other people in their circle, isn&apos;t shown here.
+                Everything a child did, on their own or with anyone, is in the section above.
               </p>
             </div>
 
@@ -85,9 +229,9 @@ export default function KidSpaceActivityPage() {
                   aria-labelledby={`h-${p.parent_id}`}
                   className="rounded-2xl border border-border bg-card p-5"
                 >
-                  <h2 id={`h-${p.parent_id}`} className="text-lg font-semibold text-foreground">
+                  <h3 id={`h-${p.parent_id}`} className="text-lg font-semibold text-foreground">
                     {p.is_me ? 'Your time together' : `${p.first_name}'s time together`}
-                  </h2>
+                  </h3>
                   {p.items.length === 0 ? (
                     <p className="mt-2 text-sm text-muted-foreground">Nothing in the last {data.window_days} days.</p>
                   ) : (

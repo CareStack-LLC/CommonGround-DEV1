@@ -214,22 +214,29 @@ async def get_notification_preferences(
 
     profile = user.profile
 
-    # Return notification preferences (using simplified model)
-    # In a full implementation, these would be stored in the profile
-    return NotificationPreferencesResponse(
-        email_messages=profile.notification_email,
-        email_schedule=profile.notification_email,
-        email_agreements=profile.notification_email,
-        email_payments=profile.notification_email,
-        email_court=profile.notification_email,
-        email_aria=profile.notification_email,
-        push_messages=profile.notification_push,
-        push_schedule=profile.notification_push,
-        push_agreements=profile.notification_push,
-        push_payments=profile.notification_push,
-        push_court=profile.notification_push,
-        push_aria=profile.notification_push,
-    )
+    return _prefs_response(profile)
+
+
+def _prefs_response(profile) -> NotificationPreferencesResponse:
+    """Build the per-category response from the stored JSON (default on).
+
+    Users who only ever had the old single switch get it applied to every
+    category of that channel.
+    """
+    from app.services.notification_prefs import CATEGORIES, OPT_IN_CATEGORIES, resolve
+
+    stored = profile.notification_categories
+    values = {}
+    for channel, master in (("email", profile.notification_email), ("push", profile.notification_push)):
+        has_cats = isinstance(stored, dict) and isinstance(stored.get(channel), dict)
+        for cat in CATEGORIES:
+            values[f"{channel}_{cat}"] = (
+                resolve(stored, channel, cat)
+                if has_cats
+                else (master is not False and cat not in OPT_IN_CATEGORIES)
+            )
+        values[f"{channel}_court"] = master is not False
+    return NotificationPreferencesResponse(**values)
 
 
 @router.put("/me/notifications", response_model=NotificationPreferencesResponse)
@@ -257,44 +264,22 @@ async def update_notification_preferences(
 
     profile = user.profile
 
-    # Update general notification preferences
-    # Check if any email notification is enabled
-    profile.notification_email = any([
-        preferences.email_messages,
-        preferences.email_schedule,
-        preferences.email_agreements,
-        preferences.email_payments,
-        preferences.email_court,
-        preferences.email_aria,
-    ])
+    from app.services.notification_prefs import CATEGORIES
 
-    # Check if any push notification is enabled
-    profile.notification_push = any([
-        preferences.push_messages,
-        preferences.push_schedule,
-        preferences.push_agreements,
-        preferences.push_payments,
-        preferences.push_court,
-        preferences.push_aria,
-    ])
+    prefs = preferences.model_dump()
+    stored = {
+        channel: {cat: bool(prefs[f"{channel}_{cat}"]) for cat in CATEGORIES}
+        for channel in ("email", "push")
+    }
+    profile.notification_categories = stored
+    # Master switches stay as "any category on" for code that reads them.
+    profile.notification_email = any(stored["email"].values())
+    profile.notification_push = any(stored["push"].values())
 
     await db.commit()
     await db.refresh(profile)
 
-    return NotificationPreferencesResponse(
-        email_messages=preferences.email_messages,
-        email_schedule=preferences.email_schedule,
-        email_agreements=preferences.email_agreements,
-        email_payments=preferences.email_payments,
-        email_court=preferences.email_court,
-        email_aria=preferences.email_aria,
-        push_messages=preferences.push_messages,
-        push_schedule=preferences.push_schedule,
-        push_agreements=preferences.push_agreements,
-        push_payments=preferences.push_payments,
-        push_court=preferences.push_court,
-        push_aria=preferences.push_aria,
-    )
+    return _prefs_response(profile)
 
 
 @router.put("/me/password", response_model=PasswordChangeResponse)
@@ -734,7 +719,15 @@ async def withdraw_marketing_consent(
             detail="User profile not found",
         )
 
-    profile.marketing_emails_enabled = False
+    # (UserProfile has no marketing_emails_enabled column; this used to set a
+    # plain attribute that was never saved.) Marketing is a notification
+    # category: turn it off on both channels.
+    cats = dict(profile.notification_categories or {})
+    for channel in ("email", "push"):
+        chan = dict(cats.get(channel) or {})
+        chan["marketing"] = False
+        cats[channel] = chan
+    profile.notification_categories = cats
     await db.commit()
 
     return {

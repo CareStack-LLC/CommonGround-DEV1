@@ -55,6 +55,108 @@ async def verify_family_file_access(
     return family_file
 
 
+# Declared BEFORE /generate/{report_type}: otherwise that route captures
+# "monthly" as a report_type and this one is unreachable (422).
+@router.post(
+    "/generate/monthly",
+    summary="Generate monthly parent report",
+    description="Generate a comprehensive monthly PDF combining all report types.",
+    responses={
+        200: {
+            "description": "PDF report file",
+            "content": {"application/pdf": {}},
+        }
+    },
+)
+async def generate_monthly_report(
+    family_file_id: str = Query(..., description="Family file ID"),
+    month: int = Query(..., ge=1, le=12, description="Month (1-12)"),
+    year: int = Query(..., ge=2024, le=2030, description="Year"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    """
+    Generate a comprehensive monthly PDF report for a parent.
+
+    Aggregates all 4 report types (custody time, communication, expense,
+    schedule) into a single branded PDF with an executive summary and
+    overall compliance score.
+
+    Returns the PDF file as a streaming response for immediate download.
+    """
+    # Verify access
+    family_file = await verify_family_file_access(db, str(current_user.id), family_file_id)
+
+    # Plan: PDF exports are Plus, same as /generate/{report_type}.
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, family_file_id, "exports_pdf")
+
+    # Validate the requested month is not in the future
+    now = datetime.utcnow()
+    if year > now.year or (year == now.year and month > now.month):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot generate a report for a future month."
+        )
+
+    # Generate report
+    try:
+        service = MonthlyReportService(db)
+        pdf_bytes, _ = await service.generate_monthly_report(
+            family_file_id=family_file_id,
+            month=month,
+            year=year,
+        )
+    except ValueError as e:
+        logger.error(f"Monthly report not found: {e}")
+        capture_error(e)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Report data not found."
+        )
+    except Exception as e:
+        logger.error(f"Error generating monthly report: {e}")
+        capture_error(e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to generate monthly report. Please try again."
+        )
+
+    # Generate filename
+    month_name = calendar.month_name[month]
+    filename = f"CommonGround-Monthly-Report-{month_name}-{year}.pdf"
+
+    # Email the parent a report-ready notification
+    try:
+        from app.services.email import email_service
+        await email_service.send_monthly_report(
+            to_email=current_user.email,
+            to_name=current_user.first_name or "Parent",
+            month_name=month_name,
+            year=year,
+            family_file_name=family_file.title if hasattr(family_file, 'title') else "Family File",
+            compliance_rate=0,
+            total_exchanges=0,
+            on_time_count=0,
+            completed_exchanges=0,
+            missed_exchanges=0,
+            gps_verified_count=0,
+            message_count=0,
+            full_report_url=f"{email_service.frontend_url}/reports",
+        )
+    except Exception as e:
+        logger.warning(f"Failed to send monthly report email: {e}")
+
+    return StreamingResponse(
+        io.BytesIO(pdf_bytes),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Length": str(len(pdf_bytes)),
+        }
+    )
+
+
 @router.post(
     "/generate/{report_type}",
     summary="Generate a parent report",
@@ -175,102 +277,6 @@ async def generate_parent_report(
             "Content-Length": str(len(result.pdf_bytes)),
             "X-Report-ID": result.report_id,
             "X-SHA256-Hash": result.sha256_hash,
-        }
-    )
-
-
-@router.post(
-    "/generate/monthly",
-    summary="Generate monthly parent report",
-    description="Generate a comprehensive monthly PDF combining all report types.",
-    responses={
-        200: {
-            "description": "PDF report file",
-            "content": {"application/pdf": {}},
-        }
-    },
-)
-async def generate_monthly_report(
-    family_file_id: str = Query(..., description="Family file ID"),
-    month: int = Query(..., ge=1, le=12, description="Month (1-12)"),
-    year: int = Query(..., ge=2024, le=2030, description="Year"),
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-) -> StreamingResponse:
-    """
-    Generate a comprehensive monthly PDF report for a parent.
-
-    Aggregates all 4 report types (custody time, communication, expense,
-    schedule) into a single branded PDF with an executive summary and
-    overall compliance score.
-
-    Returns the PDF file as a streaming response for immediate download.
-    """
-    # Verify access
-    family_file = await verify_family_file_access(db, str(current_user.id), family_file_id)
-
-    # Validate the requested month is not in the future
-    now = datetime.utcnow()
-    if year > now.year or (year == now.year and month > now.month):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot generate a report for a future month."
-        )
-
-    # Generate report
-    try:
-        service = MonthlyReportService(db)
-        pdf_bytes, _ = await service.generate_monthly_report(
-            family_file_id=family_file_id,
-            month=month,
-            year=year,
-        )
-    except ValueError as e:
-        logger.error(f"Monthly report not found: {e}")
-        capture_error(e)
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Report data not found."
-        )
-    except Exception as e:
-        logger.error(f"Error generating monthly report: {e}")
-        capture_error(e)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to generate monthly report. Please try again."
-        )
-
-    # Generate filename
-    month_name = calendar.month_name[month]
-    filename = f"CommonGround-Monthly-Report-{month_name}-{year}.pdf"
-
-    # Email the parent a report-ready notification
-    try:
-        from app.services.email import email_service
-        await email_service.send_monthly_report(
-            to_email=current_user.email,
-            to_name=current_user.first_name or "Parent",
-            month_name=month_name,
-            year=year,
-            family_file_name=family_file.title if hasattr(family_file, 'title') else "Family File",
-            compliance_rate=0,
-            total_exchanges=0,
-            on_time_count=0,
-            completed_exchanges=0,
-            missed_exchanges=0,
-            gps_verified_count=0,
-            message_count=0,
-            full_report_url=f"{email_service.frontend_url}/reports",
-        )
-    except Exception as e:
-        logger.warning(f"Failed to send monthly report email: {e}")
-
-    return StreamingResponse(
-        io.BytesIO(pdf_bytes),
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Content-Length": str(len(pdf_bytes)),
         }
     )
 

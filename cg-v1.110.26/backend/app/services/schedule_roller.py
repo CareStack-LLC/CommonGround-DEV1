@@ -305,28 +305,63 @@ async def roll_schedule_v2(db: AsyncSession) -> RollSummary:
     from app.services.schedule_engine import sync as schedule_sync
 
     summary = RollSummary()
-    agreements = (
+    from app.services.schedule_engine import backfill as schedule_backfill
+    from app.services.feature_gate import feature_gate
+
+    # Families from before schedule_v2 was the default: derive their plan once.
+    # (Cheap after the first night: each family is marked done / skipped.)
+    candidates = (
+        await db.execute(
+            select(FamilyFile).where(FamilyFile.parent_b_id.isnot(None), FamilyFile.status == "active")
+        )
+    ).scalars().all()
+    for family in candidates:
+        if (family.smart_config or {}).get(schedule_backfill.MARKER):
+            continue
+        try:
+            if not await feature_flags.is_enabled(db, family.id, "schedule_v2"):
+                continue
+            if not await feature_gate.family_has_feature(db, family.id, "auto_scheduling"):
+                continue
+            res = await schedule_backfill.ensure_v2_schedule(db, family)
+            await db.commit()
+            if res.status == "backfilled":
+                logger.info("schedule v2 backfill: %s", res.line())
+        except Exception as exc:
+            await db.rollback()
+            logger.error("schedule v2 backfill failed for family %s: %s", family.id, exc)
+            summary.errors.append(f"backfill {family.id}: {exc}")
+
+    plans = []
+    for agreement in (
         await db.execute(
             select(Agreement).where(
                 Agreement.status == "active", Agreement.family_file_id.isnot(None)
             )
         )
-    ).scalars().all()
-    for agreement in agreements:
+    ).scalars().all():
         rules = schedule_sync.load_rules(agreement)
-        if rules is None:
-            continue
-        if not await feature_flags.is_enabled(db, agreement.family_file_id, "schedule_v2"):
-            continue
-        # Plan: rolling the schedule forward is automatic scheduling (Plus).
-        from app.services.feature_gate import feature_gate
+        if rules is not None:
+            plans.append((agreement.family_file_id, agreement, rules))
+    for family in (
+        await db.execute(select(FamilyFile).where(FamilyFile.smart_config.isnot(None)))
+    ).scalars().all():
+        rules = schedule_sync.load_family_rules(family)
+        if rules is not None and not any(p[0] == family.id for p in plans):
+            plans.append((family.id, None, rules))
 
-        if not await feature_gate.family_has_feature(db, agreement.family_file_id, "auto_scheduling"):
+    for family_id, agreement, rules in plans:
+        # A family whose schedule already runs on the engine keeps rolling even
+        # if an admin later turns schedule_v2 off: its legacy series were
+        # retired, so stopping here would empty its calendar. (The flag still
+        # decides how a NEW agreement is activated.)
+        # Plan: rolling the schedule forward is automatic scheduling (Plus).
+        if not await feature_gate.family_has_feature(db, family_id, "auto_scheduling"):
             continue
         summary.exchanges_scanned += 1
         try:
             family = (
-                await db.execute(select(FamilyFile).where(FamilyFile.id == agreement.family_file_id))
+                await db.execute(select(FamilyFile).where(FamilyFile.id == family_id))
             ).scalar_one()
             today = schedule_sync.local_today(await schedule_sync.resolve_family_timezone(db, family))
             child_ids = [
@@ -353,8 +388,8 @@ async def roll_schedule_v2(db: AsyncSession) -> RollSummary:
             await db.commit()
         except Exception as exc:  # one family's failure must not stop the rest
             await db.rollback()
-            logger.error("schedule v2 roll failed for agreement %s: %s", agreement.id, exc)
-            summary.errors.append(f"agreement {agreement.id}: {exc}")
+            logger.error("schedule v2 roll failed for family %s: %s", family_id, exc)
+            summary.errors.append(f"family {family_id}: {exc}")
     return summary
 
 

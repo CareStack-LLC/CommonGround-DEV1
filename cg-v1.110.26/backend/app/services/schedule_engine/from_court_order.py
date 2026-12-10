@@ -31,6 +31,8 @@ _ORDINALS = {"1st": 1, "first": 1, "2nd": 2, "second": 2, "3rd": 3, "third": 3,
 _HOLIDAYS = [
     ("christmas eve", dict(date_kind="fixed", month=12, day=24)),
     ("christmas", dict(date_kind="fixed", month=12, day=25)),
+    ("new year's eve", dict(date_kind="fixed", month=12, day=31)),
+    ("new years eve", dict(date_kind="fixed", month=12, day=31)),
     ("new year", dict(date_kind="fixed", month=1, day=1)),
     ("independence", dict(date_kind="fixed", month=7, day=4)),
     ("fourth of july", dict(date_kind="fixed", month=7, day=4)),

@@ -37,8 +37,8 @@ async def _build(db, pattern="2-2-3", flag=True):
     )
     db.add_all([a, b, fam, child, ag, sec])
     await db.commit()
-    if flag:
-        await feature_flags.set_flag(db, fam.id, "schedule_v2", True, None)
+    # schedule_v2 is on by default; flag=False is an admin turning it off.
+    await feature_flags.set_flag(db, fam.id, "schedule_v2", flag, None)
     return a, b, fam, ag
 
 
@@ -131,7 +131,7 @@ def test_parse_time(raw, expected):
 
 
 @pytest.mark.asyncio
-async def test_roller_extends_flagged_families_only(db):
+async def test_roller_keeps_engine_families_rolling(db):
     from app.services.schedule_roller import roll_schedule_v2
 
     a, b, fam, ag = await _build(db, pattern="week_on_week_off")
@@ -140,9 +140,22 @@ async def test_roller_extends_flagged_families_only(db):
     assert first.exchanges_scanned == 1 and not first.errors
     assert first.exchange_instances_created == 0  # nothing new on the same day
 
+    # An admin turning schedule_v2 off later must not empty the calendar: the
+    # schedule was made by the engine (no legacy series to fall back on).
     await feature_flags.set_flag(db, fam.id, "schedule_v2", False, None)
     second = await roll_schedule_v2(db)
-    assert second.exchanges_scanned == 0
+    assert second.exchanges_scanned == 1 and not second.errors
+
+
+@pytest.mark.asyncio
+async def test_roller_leaves_legacy_families_with_the_flag_off_alone(db):
+    from app.services.schedule_roller import roll_schedule_v2
+
+    a, b, fam, ag = await _build(db, pattern="week_on_week_off", flag=False)
+    await AgreementActivationService(db).activate_agreement(ag, a.id)
+    summary = await roll_schedule_v2(db)
+    assert summary.exchanges_scanned == 0 and not summary.errors
+    assert schedule_sync.load_rules(ag) is None
 
 
 @pytest.mark.asyncio

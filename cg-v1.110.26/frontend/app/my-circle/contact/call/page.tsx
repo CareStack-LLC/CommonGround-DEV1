@@ -722,6 +722,7 @@ function CircleContactCallContent() {
         userId={circleUserId}
         userName={circleUserName}
         callRef={callRef}
+        call={daily.call}
         participants={participants}
         isVideoOn={isVideoOn}
         isAudioOn={isAudioOn}

@@ -156,7 +156,7 @@ async def _validate_chat_permission(
     )
     permission = result.scalar_one_or_none()
 
-    if not permission:
+    if not permission or (contact.child_id and str(contact.child_id) != str(child_id)):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No permission found for this contact and child",
@@ -168,38 +168,15 @@ async def _validate_chat_permission(
             detail="Chat is not enabled for this contact",
         )
 
-    # Check availability window
-    now = datetime.utcnow()
-    if permission.allowed_days is not None:
-        current_day = now.weekday()
-        # Convert Python weekday (Mon=0) to JS convention (Sun=0)
-        js_day = (current_day + 1) % 7
-        if js_day not in permission.allowed_days:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Chat is not available on this day",
-            )
+    # Allowed days/hours, on the family's clock (parents enter local times;
+    # comparing them with UTC shifted the window by the family's offset).
+    from app.services.my_circle import permission_open_now
 
-    if permission.allowed_start_time and permission.allowed_end_time:
-        from datetime import time as dt_time
-        current_time = now.time()
-        try:
-            # Parse stored times (may be "HH:MM" or "H:MM" format)
-            start_parts = permission.allowed_start_time.split(":")
-            end_parts = permission.allowed_end_time.split(":")
-            start_time = dt_time(int(start_parts[0]), int(start_parts[1]))
-            end_time = dt_time(int(end_parts[0]), int(end_parts[1]))
-            if not (start_time <= current_time <= end_time):
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Chat is not available at this time",
-                )
-        except (ValueError, IndexError):
-            # If time parsing fails, allow the message through and log
-            import logging
-            logging.getLogger(__name__).warning(
-                f"Invalid time format in permission: start={permission.allowed_start_time}, end={permission.allowed_end_time}"
-            )
+    if not await permission_open_now(db, permission):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Chat with this contact isn't available right now (outside the hours your parents set)",
+        )
 
     return permission
 
@@ -657,7 +634,12 @@ async def upload_circle_attachment_as_contact(
     """Upload a picture as a circle contact. Checked before it is accepted."""
     family_file_id = current_circle_user.family_file_id
     child = await _child_in_family(db, child_id, family_file_id)
-    await require_child_consent(db, child.id)
+    if child is None:
+        raise HTTPException(status_code=404, detail="Child not found")
+    # Same gate as sending: approved, allowed to chat with this child, now.
+    await _validate_chat_permission(
+        db, str(child.id), str(current_circle_user.contact_id), str(family_file_id)
+    )
     contact_result = await db.execute(
         select(CircleContact).where(CircleContact.id == current_circle_user.contact_id)
     )
@@ -2300,7 +2282,7 @@ async def child_report_contact(
                     f"{child_name} used the block & report button on {contact_name}. "
                     f"The contact has been removed. Open CommonGround to review."
                 ),
-                url="/my-circle/contact",
+                url=f"/family-files/{contact.family_file_id}/my-circle?tab=contacts",
                 tag=f"child-safety-report-{contact.id}",
                 data={
                     "type": "child_reported_contact",

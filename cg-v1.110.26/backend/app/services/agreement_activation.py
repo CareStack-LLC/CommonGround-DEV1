@@ -59,6 +59,13 @@ def _has_any(data, keys) -> bool:
     """True when structured_data is a dict holding at least one of ``keys``."""
     return isinstance(data, dict) and any(data.get(k) not in (None, "") for k in keys)
 
+def _local_to_utc(local: datetime, tz: str) -> datetime:
+    from datetime import timezone as _tz
+    from zoneinfo import ZoneInfo
+
+    return local.replace(tzinfo=ZoneInfo(tz)).astimezone(_tz.utc).replace(tzinfo=None)
+
+
 class _SkipStep(Exception):
     """Internal: skip an activation step without recording an error."""
 
@@ -401,6 +408,7 @@ class AgreementActivationService:
         await schedule_sync.cancel_other_agreements(
             self.db, family_file.id, keep_agreement_id=agreement.id, after=datetime.utcnow()
         )
+        await schedule_sync.cancel_family_level_schedule(self.db, family_file, after=datetime.utcnow())
         location = None
         if logistics_data:
             location = logistics_data.exchange_location_address or logistics_data.exchange_location
@@ -1103,6 +1111,9 @@ class AgreementActivationService:
         events_created = 0
         now = datetime.utcnow()
         current_year = now.year
+        from app.services.schedule_engine import sync as _schedule_sync
+
+        family_tz = await _schedule_sync.resolve_family_timezone(self.db, family_file)
 
         # Pre-load child birthdays for birthday event handling
         child_birthdays = {}
@@ -1119,9 +1130,14 @@ class AgreementActivationService:
             # Handle birthday events using actual child birth dates
             if "birthday" in holiday.holiday_name.lower():
                 for child_id, dob in child_birthdays.items():
-                    birthday_date = datetime(current_year, dob.month, dob.day, 9, 0)
+                    def _bday(year: int) -> datetime:
+                        day = dob.day if (dob.month, dob.day) != (2, 29) or year % 4 == 0 and (
+                            year % 100 != 0 or year % 400 == 0) else 28  # Feb 29 -> Feb 28
+                        return _local_to_utc(datetime(year, dob.month, day, 9, 0), family_tz)
+
+                    birthday_date = _bday(current_year)
                     if birthday_date < now:
-                        birthday_date = datetime(current_year + 1, dob.month, dob.day, 9, 0)
+                        birthday_date = _bday(current_year + 1)
                     arrangement_desc = self._describe_arrangement(holiday.arrangement)
                     event = ScheduleEvent(
                         family_file_id=family_file.id,
@@ -1145,18 +1161,21 @@ class AgreementActivationService:
                     events_created += 1
                 continue
 
-            # Get approximate date for this holiday
+            # The holiday's real date, at a local time in the family's zone
+            # (stored as naive UTC like every other event).
             holiday_date = self._get_holiday_date(holiday.holiday_name, current_year)
             if not holiday_date:
                 # Unknown holiday, skip but log
                 logger.info(f"Unknown holiday '{holiday.holiday_name}', skipping — no date mapping available")
                 continue
+            holiday_date = _local_to_utc(holiday_date, family_tz)
 
             # If the holiday already passed this year, use next year
             if holiday_date < now:
-                holiday_date = self._get_holiday_date(holiday.holiday_name, current_year + 1)
-                if not holiday_date:
-                    holiday_date = datetime(current_year + 1, 1, 1, 9, 0)
+                nxt = self._get_holiday_date(holiday.holiday_name, current_year + 1)
+                if not nxt:
+                    continue
+                holiday_date = _local_to_utc(nxt, family_tz)
 
             # Build description based on arrangement
             arrangement_desc = self._describe_arrangement(holiday.arrangement)
@@ -1195,57 +1214,31 @@ class AgreementActivationService:
         return events_created
 
     def _get_holiday_date(self, holiday_name: str, year: int) -> Optional[datetime]:
-        """
-        Get approximate date for a well-known holiday.
+        """The holiday's start in LOCAL wall-clock time for `year`, or None.
 
-        Returns datetime for the given year, or None if unrecognized.
+        Real dates (Easter by computus, Thanksgiving = 4th Thursday, Mother's
+        Day = 2nd Sunday of May, ...), from the same table the schedule engine
+        uses. School breaks have no fixed date, so they are not guessed.
         """
+        from datetime import time as _time
+
+        from app.services.schedule_engine.from_court_order import _HOLIDAYS
+        from app.services.schedule_engine.generator import _holiday_anchor
+        from app.services.schedule_engine.rules import HolidayRule
+
         name = holiday_name.lower().strip()
-
-        # Fixed-date holidays
-        if "new year" in name:
-            return datetime(year, 1, 1, 9, 0)
-        elif "valentine" in name:
+        if "valentine" in name:
             return datetime(year, 2, 14, 9, 0)
-        elif "easter" in name:
-            # Approximate Easter (usually late March / April)
-            return datetime(year, 4, 1, 9, 0)
-        elif "mother" in name:
-            # Second Sunday of May (approximate)
-            return datetime(year, 5, 10, 9, 0)
-        elif "memorial" in name:
-            # Last Monday of May (approximate)
-            return datetime(year, 5, 27, 9, 0)
-        elif "father" in name:
-            # Third Sunday of June (approximate)
-            return datetime(year, 6, 17, 9, 0)
-        elif "fourth" in name or "july" in name or "independence" in name:
-            return datetime(year, 7, 4, 9, 0)
-        elif "labor" in name:
-            # First Monday of September (approximate)
-            return datetime(year, 9, 2, 9, 0)
-        elif "halloween" in name:
-            return datetime(year, 10, 31, 17, 0)
-        elif "thanksgiving" in name:
-            # Fourth Thursday of November (approximate)
-            return datetime(year, 11, 25, 9, 0)
-        elif "christmas eve" in name:
-            return datetime(year, 12, 24, 17, 0)
-        elif "christmas" in name:
-            return datetime(year, 12, 25, 9, 0)
-        elif "spring break" in name:
-            # Approximate: mid-March
-            return datetime(year, 3, 15, 9, 0)
-        elif "summer" in name:
-            # Summer break: June 1
-            return datetime(year, 6, 1, 9, 0)
-        elif "winter break" in name:
-            return datetime(year, 12, 20, 9, 0)
-        elif "birthday" in name:
-            # Can't determine birthday date without more info
+        if "break" in name or "summer" in name or "birthday" in name:
             return None
-
-        return None
+        fields = next((f for key, f in _HOLIDAYS if key in name), None)
+        if fields is None:
+            return None
+        day = _holiday_anchor(HolidayRule(name=holiday_name, assignment="A", **fields), year)
+        if day is None:
+            return None
+        hour = 17 if ("christmas eve" in name or "halloween" in name or "new year's eve" in name) else 9
+        return datetime.combine(day, _time(hour, 0))
 
     def _describe_arrangement(self, arrangement: str) -> str:
         """Convert arrangement code to human-readable description."""

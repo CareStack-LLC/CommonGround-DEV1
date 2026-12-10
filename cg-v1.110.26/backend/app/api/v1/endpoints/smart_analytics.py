@@ -8,7 +8,6 @@ from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.user import User
 from app.models.agreement import Agreement, ComplianceLog
-from app.services.smart_schedule import SmartScheduleGenerator
 from app.utils.sentry_helpers import capture_error
 
 router = APIRouter()
@@ -48,19 +47,28 @@ async def get_custody_time_stats(
     if not ff_check.scalar_one_or_none():
         raise HTTPException(status_code=403, detail="You do not have access to this agreement")
 
-    # 2. Calculate Scheduled Time (from Smart Rules)
-    generator = SmartScheduleGenerator(db)
-    scheduled_events = await generator.generate_events(agreement_id, start_date, end_date)
-    
-    # Simple count for now (assuming daily granularity for MVP)
-    # In production, this would sum hours/minutes
+    # 2. Scheduled time: overnights in the family's plan (schedule engine).
+    #    (Was a placeholder generator that matched custodian "parent_a" and
+    #    so always reported 0% / 0%.)
     total_days = (end_date - start_date).days + 1
-    if total_days == 0:
+    if total_days <= 0:
         return {"scheduled": {}, "actual": {}}
+    parent_a_days = parent_b_days = 0
+    try:
+        from datetime import timedelta as _td
 
-    parent_a_days = sum(1 for e in scheduled_events if e.get("custodian_id") == "parent_a") # Placeholder logic
-    parent_b_days = sum(1 for e in scheduled_events if e.get("custodian_id") == "parent_b")
-    
+        from app.models.family_file import FamilyFile as _FF
+        from app.services.schedule_engine import tracker
+
+        fam = (await db.execute(select(_FF).where(_FF.id == agreement_obj.family_file_id))).scalar_one()
+        first = start_date.date() if hasattr(start_date, "date") else start_date
+        views = await tracker.compute_days(db, fam, first, first + _td(days=min(total_days, 400)))
+        parent_a_days = sum(1 for v in views if v.planned_parent_id == fam.parent_a_id)
+        parent_b_days = sum(1 for v in views if fam.parent_b_id and v.planned_parent_id == fam.parent_b_id)
+    except Exception as e:  # stats are best-effort
+        import logging
+        logging.getLogger(__name__).warning(f"Failed to read the planned schedule: {e}")
+
     # 3. Calculate Actuals from CustodyDayRecord data
     actual_parent_a_percent = 0.0
     actual_parent_b_percent = 0.0

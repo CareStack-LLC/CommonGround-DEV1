@@ -32,6 +32,7 @@
 | Supervised-visit transcripts and recordings when a safety check flagged the visit or it is under a legal hold | Supervised parent's speech; recordings include the child | **2 years** after the visit, or until the hold is released if that is later | Deleted |
 | Safety events (moderation flags, blocked content, safety alerts) | Child and adult | **24 months** | Deleted |
 | Screen-time usage | Child | **90 days** | Deleted |
+| Watching and reading history (which KidSpace movie or book, when, for how long; title id and two times only, shown to the child's parents) | Child | **90 days** | Deleted (and always with the child's data) |
 | Goodnight call details (length, the story or calm game opened) | Child | **90 days** | Deleted (and always with the call record or the child's data) |
 | Shared activity history (parents' view of calls, games, books and shorts a parent and the child did together) | Child and parent | Not stored separately: read from the call records, and only the last **90 days** are shown | Drops out of view after 90 days |
 | Call times (when the parent who doesn't have the children may call them) | Parents | While the family file is active | Deleted with the family file |
@@ -100,3 +101,4 @@ Vendors must delete our data on the same timelines or sooner (see `SUBPROCESSORS
 | 2026-12-04 | First version (COPPA compliance wave). Draft for counsel review. |
 | 2026-12-04 | Added Goodnight call details, shared activity history and call times. Draft for counsel review. |
 | 2026-12-09 | Operator named. Added supervised-visit periods (90 days; 2 years if flagged or held) and audit/event-log periods (7 years), set by the owner and enforced by the nightly job. Draft for counsel review. |
+| 2026-12-09 | Added watching and reading history (90 days, like screen-time usage). Draft for counsel review. |
